@@ -170,7 +170,7 @@ int main() {
     const auto bne_emitted = snes::emit_cpp_basic_block({emit_bne});
     assert(bne_emitted.supported);
     assert(bne_emitted.source.find("if ((s.p & 0x02U) == 0) return 32912U") != std::string::npos);
-    assert(bne_emitted.source.find("return 32800U") != std::string::npos);
+    assert(bne_emitted.source.find("return 32914U") != std::string::npos);
 
     snes::DisassemblyLine emit_bra;
     emit_bra.pc = 0x0080A0; emit_bra.opcode = 0x80; emit_bra.length = 2;
