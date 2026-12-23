@@ -235,7 +235,7 @@ DisassemblyResult analyze_lorom_control_flow(const RomImage& rom, std::size_t ma
                 normalize(after);
             } else if (op==0x18) after.c=0;
             else if (op==0x38) after.c=1;
-            else if (op==0xFB) { const auto e=after.e; after.e=after.c; after.c=e; normalize(after); }
+            else if (op==0xFB) { const auto e=after.e; after.e=after.c; after.c=e; if (after.e<0) { if (after.m!=1) after.m=-1; if (after.x!=1) after.x=-1; } normalize(after); }
             else if (op==0x28 || op==0x40) { after.m=after.x=after.c=-1; normalize(after); }
 
             bool continue_block=true;
