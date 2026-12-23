@@ -165,24 +165,23 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
                 ((op == 0xA6 || op == 0x86) ? "x" : "y");
             const unsigned width_flag = reg[0] == 'a' ? 0x20U : 0x10U;
             out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.d) + "
-                << address << "U) & 0xFFFFU;\\n";
+                << address << "U) & 0xFFFFU;\n";
             if (load) {
-                out << "      const auto lo = snes_read8(s, address);\\n"
-                    << "      if ((s.p & " << width_flag << "U) != 0) {\\n";
+                out << "      const auto lo = snes_read8(s, address);\n"
+                    << "      if ((s.p & " << width_flag << "U) != 0) {\n";
                 if (reg[0] == 'a')
-                    out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\\n";
-                else out << "        s." << reg << " = lo;\\n";
-                out << "        snes_set_nz(s, lo, 0xFFU);\\n"
+                    out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\n";
+                else out << "        s." << reg << " = lo;\n";
+                out << "        snes_set_nz(s, lo, 0xFFU);\n"
                     << "      } else { const auto hi = snes_read8(s, (address + 1U) & 0xFFFFU); "
-                    << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\\n"
-                    << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\\n";
+                    << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\n"
+                    << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\n";
             } else {
-                const char* source = zero_store ? "0U" : (std::string("static_cast<std::uint8_t>(s.") + reg + ")").c_str();
-                if (zero_store) out << "      snes_write8(s, address, 0U);\\n";
-                else out << "      snes_write8(s, address, static_cast<std::uint8_t>(s." << reg << "));\\n";
+                if (zero_store) out << "      snes_write8(s, address, 0U);\n";
+                else out << "      snes_write8(s, address, static_cast<std::uint8_t>(s." << reg << "));\n";
                 if (!zero_store)
-                    out << "      if ((s.p & " << width_flag << "U) == 0) snes_write8(s, (address + 1U) & 0xFFFFU, static_cast<std::uint8_t>(s." << reg << " >> 8U));\\n";
-                out << "    }\\n";
+                    out << "      if ((s.p & " << width_flag << "U) == 0) snes_write8(s, (address + 1U) & 0xFFFFU, static_cast<std::uint8_t>(s." << reg << " >> 8U));\n";
+                out << "    }\n";
             }
             break;
         }
