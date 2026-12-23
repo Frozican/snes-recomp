@@ -16,5 +16,5 @@ android {
     externalNativeBuild {
         cmake { path = file("../../CMakeLists.txt"); version = "3.22.1" }
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes { release { minifyEnabled false } }
 }

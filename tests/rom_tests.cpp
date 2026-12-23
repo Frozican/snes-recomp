@@ -163,6 +163,23 @@ int main() {
 
 
     // The experimental native emitter accepts only a contiguous, straight-line subset.
+    snes::DisassemblyLine emit_bne;
+    emit_bne.pc = 0x008090; emit_bne.opcode = 0xD0; emit_bne.length = 2;
+    emit_bne.mnemonic = "BNE"; emit_bne.bytes = {0xD0, 0xFE};
+    emit_bne.is_control_flow = true;
+    const auto bne_emitted = snes::emit_cpp_basic_block({emit_bne});
+    assert(bne_emitted.supported);
+    assert(bne_emitted.source.find("if ((s.p & 0x02U) == 0) return 32912U") != std::string::npos);
+    assert(bne_emitted.source.find("return 32800U") != std::string::npos);
+
+    snes::DisassemblyLine emit_bra;
+    emit_bra.pc = 0x0080A0; emit_bra.opcode = 0x80; emit_bra.length = 2;
+    emit_bra.mnemonic = "BRA"; emit_bra.bytes = {0x80, 0x04};
+    emit_bra.is_control_flow = true;
+    const auto bra_emitted = snes::emit_cpp_basic_block({emit_bra});
+    assert(bra_emitted.supported);
+    assert(bra_emitted.source.find("return 32934U") != std::string::npos);
+
     std::vector<snes::DisassemblyLine> emit_block;
     snes::DisassemblyLine emit_lda;
     emit_lda.pc = 0x008000; emit_lda.opcode = 0xA9; emit_lda.length = 2;

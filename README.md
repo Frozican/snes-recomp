@@ -10,7 +10,7 @@ A browser-based, game-specific SNES reverse-engineering and native-port research
 - Detect the common 512-byte copier-header convention.
 - Score LoROM, HiROM and ExHiROM internal-header candidates using basic plausibility checks.
 - Display title, mapping, region, cartridge fields, reset vector and checksum fields.
-- Match preliminary metadata fingerprints for Super Mario World (USA) and Super Turrican (USA).\n- Experimental C++ emission includes immediate ADC/SBC with binary and packed-BCD arithmetic and status-flag updates.
+- Match preliminary metadata fingerprints for Super Mario World (USA) and Super Turrican (USA).\n- Experimental C++ emission includes immediate ADC/SBC with binary and packed-BCD arithmetic, status-flag updates, and experimental conditional/unconditional branch next-PC emission.
 - Export a JSON analysis report.
 - Build the C++20 inspection tool and run unit tests with CMake.
 - GitHub Actions checks C++ builds on Linux, Windows and macOS and validates browser JavaScript syntax.

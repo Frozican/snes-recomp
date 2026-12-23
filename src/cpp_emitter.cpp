@@ -71,7 +71,7 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         << "    s.p = static_cast<std::uint8_t>((s.p & ~0x41U) | (carry ? 1U : 0U) | (overflow ? 0x40U : 0U));\n"
         << "    snes_set_nz(s, static_cast<std::uint16_t>(result), static_cast<std::uint16_t>(mask));\n"
         << "}\n\n"
-        << "inline void translated_block(SnesCpuState& s) {\n";
+        << "inline std::uint32_t translated_block(SnesCpuState& s) {\n";
 
     std::uint32_t expected_pc = instructions.front().pc;
     for (const auto& ins : instructions) {
@@ -87,9 +87,12 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             opcode == 0x22 || opcode == 0x4C || opcode == 0x5C || opcode == 0x6C ||
             opcode == 0x7C || opcode == 0xDC || opcode == 0xFC || opcode == 0x40 ||
             opcode == 0x60 || opcode == 0x6B || opcode == 0x00 || opcode == 0x02;
-        if (ins.is_control_flow || is_control_opcode) {
+        const bool supported_branch = opcode == 0x10 || opcode == 0x30 || opcode == 0x50 ||
+            opcode == 0x70 || opcode == 0x80 || opcode == 0x90 || opcode == 0xB0 ||
+            opcode == 0xD0 || opcode == 0xF0 || opcode == 0x82;
+        if ((ins.is_control_flow || is_control_opcode) && !supported_branch) {
             result.diagnostics.emplace_back("Control-flow instruction at $" +
-                std::to_string(ins.pc) + " is not supported by this straight-line emitter.");
+                std::to_string(ins.pc) + " is not supported by this emitter.");
             return result;
         }
         if (ins.length == 0 || ins.bytes.size() < ins.length) {
@@ -99,6 +102,34 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         }
 
         const auto op = ins.opcode;
+        if (supported_branch) {
+            if ((op == 0x82 && ins.length != 3) || ((op == 0x80 || op != 0x82) && ins.length != 2)) {
+                result.diagnostics.emplace_back("Invalid branch operand at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const std::int32_t displacement = op == 0x82
+                ? static_cast<std::int16_t>(static_cast<unsigned>(ins.bytes[1]) | (static_cast<unsigned>(ins.bytes[2]) << 8U))
+                : static_cast<std::int8_t>(ins.bytes[1]);
+            const std::uint32_t fallthrough = (ins.pc & 0xFF0000U) |
+                static_cast<std::uint16_t>(static_cast<std::uint16_t>(ins.pc) + ins.length);
+            const std::uint32_t target = (ins.pc & 0xFF0000U) |
+                static_cast<std::uint16_t>(static_cast<std::uint16_t>(ins.pc) + ins.length + displacement);
+            if (op == 0x80 || op == 0x82) {
+                out << "    return " << target << "U; // " << (op == 0x80 ? "BRA" : "BRL") << "\\n";
+            } else {
+                const char* condition = op == 0x10 ? "((s.p & 0x80U) == 0)" :
+                    op == 0x30 ? "((s.p & 0x80U) != 0)" :
+                    op == 0x50 ? "((s.p & 0x40U) == 0)" :
+                    op == 0x70 ? "((s.p & 0x40U) != 0)" :
+                    op == 0x90 ? "((s.p & 0x01U) == 0)" :
+                    op == 0xB0 ? "((s.p & 0x01U) != 0)" :
+                    op == 0xD0 ? "((s.p & 0x02U) == 0)" : "((s.p & 0x02U) != 0)";
+                out << "    if (" << condition << ") return " << target << "U;\\n"
+                    << "    return " << fallthrough << "U;\\n";
+            }
+            expected_pc = fallthrough;
+            break;
+        }
         switch (op) {
         case 0xEA: // NOP
             out << "    // NOP\n";
@@ -292,7 +323,7 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             static_cast<std::uint16_t>(static_cast<std::uint16_t>(ins.pc) + ins.length);
     }
 
-    out << "}\n";
+    out << "    return " << expected_pc << "U;\n" << "}\n";
     result.supported = true;
     result.source = out.str();
     return result;

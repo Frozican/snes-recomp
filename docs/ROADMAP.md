@@ -33,7 +33,7 @@
 - [x] Prototype a guarded straight-line C++ emitter for a small immediate/flag opcode subset
 - [x] Add immediate logical, compare and BIT translation with width-aware N/Z/C handling (experimental)
 - [x] Add immediate ADC/SBC with binary and packed-BCD flag semantics (experimental)
-- [ ] Complete memory addressing modes, remaining arithmetic/decimal semantics and branch translation
+- [x] Experimental conditional branch, BRA and BRL next-PC emission\n- [ ] Complete memory addressing modes and remaining arithmetic/decimal semantics
 - [ ] Expand and verify 65C816 semantics and add basic-block/control-flow code generation
 - [ ] Define native rendering/audio/input/memory interfaces
 - [ ] Reconstruct game-specific logic and hardware interactions
