@@ -268,6 +268,7 @@ DisassemblyResult analyze_lorom_control_flow(const RomImage& rom, std::size_t ma
                 result.edges.push_back({pc, target, FlowEdgeKind::Call, true});
                 result.edges.push_back({pc, fallthrough, FlowEdgeKind::Fallthrough, true});
                 enqueue(target);
+                decoded.emplace(pc, std::move(line));
                 pc = fallthrough;
                 continue;
             } else if (indirect_jump(op)) {

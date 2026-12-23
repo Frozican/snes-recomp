@@ -14,14 +14,14 @@ static snes::RomImage make_test_rom() {
     bytes[header + 0x15] = 0x20;
     bytes[header + 0x3D] = 0x00;
     bytes[header + 0x3E] = 0x80;
-    // Reset entry: LDA #$42; BNE $008006; NOP; NOP; RTS
+    // Reset entry: LDA #$42; BNE $008008; NOP; NOP; RTS
     bytes[0x0000] = 0xA9; bytes[0x0001] = 0x42;
-    bytes[0x0002] = 0xD0; bytes[0x0003] = 0x02;
+    bytes[0x0002] = 0xD0; bytes[0x0003] = 0x04;
     bytes[0x0004] = 0xEA; bytes[0x0005] = 0xEA;
     bytes[0x0006] = 0x60;
     // Target: JSR $8010; BRA $8016
     bytes[0x0008] = 0x20; bytes[0x0009] = 0x10; bytes[0x000A] = 0x80;
-    bytes[0x000B] = 0x80; bytes[0x000C] = 0x07;
+    bytes[0x000B] = 0x80; bytes[0x000C] = 0x09;
     // Subroutine: RTS
     bytes[0x0010] = 0x60;
     // Separate destination reached by branch
@@ -47,7 +47,7 @@ int main() {
     assert(linear.instructions[0].mnemonic == "LDA");
     assert(linear.instructions[0].operand == "$42");
     assert(linear.instructions[1].has_static_target);
-    assert(linear.instructions[1].target == 0x008006);
+    assert(linear.instructions[1].target == 0x008008);
 
     const auto cfg = snes::analyze_lorom_control_flow(test, 100);
     assert(!cfg.instructions.empty());
