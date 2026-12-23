@@ -23,7 +23,9 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   pages:
-    if: github.event_name != 'pull_request'
+    # Enable by adding repository variable ENABLE_GITHUB_PAGES=true after
+    # configuring Settings -> Pages -> Build and deployment -> GitHub Actions.
+    if: github.event_name != 'pull_request' && vars.ENABLE_GITHUB_PAGES == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,9 +36,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
         with:
           path: web
-      - id: deployment
+      - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4

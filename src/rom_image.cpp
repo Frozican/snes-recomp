@@ -1,8 +1,8 @@
 #include "snes/rom_image.hpp"
 
 #include <fstream>
-#include <iterator>
 #include <stdexcept>
+#include <utility>
 
 namespace snes {
 
@@ -11,8 +11,15 @@ RomImage RomImage::load(const std::filesystem::path& path) {
     if (!input) {
         throw std::runtime_error("Could not open ROM file: " + path.string());
     }
-    std::vector<std::uint8_t> bytes(
-        std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+
+    std::vector<std::uint8_t> bytes;
+    char value{};
+    while (input.get(value)) {
+        bytes.push_back(static_cast<std::uint8_t>(static_cast<unsigned char>(value)));
+    }
+    if (input.bad()) {
+        throw std::runtime_error("Failed while reading ROM file: " + path.string());
+    }
     if (bytes.empty()) {
         throw std::runtime_error("ROM file is empty.");
     }
