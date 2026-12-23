@@ -41,6 +41,35 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         << "    const auto d = static_cast<std::uint16_t>((a - b) & mask);\n"
         << "    s.p = static_cast<std::uint8_t>((s.p & ~0x01) | (a >= b ? 1 : 0));\n"
         << "    snes_set_nz(s, d, mask);\n"
+        << "}\n"
+        << "inline void snes_adc_sbc(SnesCpuState& s, std::uint16_t operand, std::uint16_t mask, bool subtract) {\n"
+        << "    const std::uint32_t a = s.a & mask;\n"
+        << "    const std::uint32_t b = operand & mask;\n"
+        << "    const std::uint32_t carry_in = (s.p & 1U) ? 1U : 0U;\n"
+        << "    const std::uint32_t sign = mask == 0xFFU ? 0x80U : 0x8000U;\n"
+        << "    const std::uint32_t binary = subtract ? a + ((~b) & mask) + carry_in : a + b + carry_in;\n"
+        << "    const std::uint32_t binary_result = binary & mask;\n"
+        << "    const bool overflow = subtract ? (((a ^ b) & (a ^ binary_result) & sign) != 0) : (((~(a ^ b)) & (a ^ binary_result) & sign) != 0);\n"
+        << "    std::uint32_t result = 0;\n"
+        << "    bool carry = carry_in != 0;\n"
+        << "    if ((s.p & 0x08U) == 0) { result = binary_result; carry = binary > mask; }\n"
+        << "    else {\n"
+        << "        const unsigned digits = mask == 0xFFU ? 2U : 4U;\n"
+        << "        int decimal_carry = carry_in ? 1 : 0;\n"
+        << "        for (unsigned i = 0; i < digits; ++i) {\n"
+        << "            const int da = static_cast<int>((a >> (i * 4U)) & 0xFU);\n"
+        << "            const int db = static_cast<int>((b >> (i * 4U)) & 0xFU);\n"
+        << "            int digit = subtract ? da - db - (decimal_carry ? 0 : 1) : da + db + decimal_carry;\n"
+        << "            if (subtract) { if (digit < 0) { digit -= 6; decimal_carry = 0; } else decimal_carry = 1; }\n"
+        << "            else { if (digit > 9) { digit += 6; decimal_carry = 1; } else decimal_carry = 0; }\n"
+        << "            result |= static_cast<std::uint32_t>(digit & 0xFU) << (i * 4U);\n"
+        << "        }\n"
+        << "        carry = decimal_carry != 0;\n"
+        << "    }\n"
+        << "    if (mask == 0xFFU) s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | (result & 0xFFU));\n"
+        << "    else s.a = static_cast<std::uint16_t>(result);\n"
+        << "    s.p = static_cast<std::uint8_t>((s.p & ~0x41U) | (carry ? 1U : 0U) | (overflow ? 0x40U : 0U));\n"
+        << "    snes_set_nz(s, static_cast<std::uint16_t>(result), static_cast<std::uint16_t>(mask));\n"
         << "}\n\n"
         << "inline void translated_block(SnesCpuState& s) {\n";
 
@@ -137,6 +166,18 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
                 out << "      s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | v);\n";
             else out << "      s.a = v;\n";
             out << "      snes_set_nz(s, v, " << mask << "); }\n";
+            break;
+        }
+        case 0x69: case 0xE9: { // ADC/SBC immediate, binary and decimal modes
+            if (ins.length != 2 && ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid immediate width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned mask = ins.length == 2 ? 0xFFU : 0xFFFFU;
+            const unsigned value = static_cast<unsigned>(ins.bytes[1]) |
+                (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
+            out << "    snes_adc_sbc(s, " << value << "U, " << mask << "U, "
+                << (op == 0xE9 ? "true" : "false") << ");\\n";
             break;
         }
         case 0xC9: case 0xE0: case 0xC0: { // CMP/CPX/CPY immediate

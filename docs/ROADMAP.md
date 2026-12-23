@@ -32,7 +32,7 @@
 ## Phase 4 — Native reconstruction
 - [x] Prototype a guarded straight-line C++ emitter for a small immediate/flag opcode subset
 - [x] Add immediate logical, compare and BIT translation with width-aware N/Z/C handling (experimental)
-- [ ] Add memory-bus operations, full arithmetic/decimal semantics and branch translation
+- [x] Add immediate ADC/SBC with binary and packed-BCD flag semantics (experimental)\n- [ ] Complete memory addressing modes, remaining arithmetic/decimal semantics and branch translation
 - [ ] Expand and verify 65C816 semantics and add basic-block/control-flow code generation
 - [ ] Define native rendering/audio/input/memory interfaces
 - [ ] Reconstruct game-specific logic and hardware interactions

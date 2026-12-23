@@ -80,3 +80,13 @@ prototype, not a playable native port.
 SNES machine code is not original source code. A true native port needs
 per-game reconstruction of game logic and hardware interactions. A generic
 ROM-to-C++ conversion cannot reliably recover the original program.
+
+
+## Immediate arithmetic in the native emitter
+
+The experimental emitter now translates immediate ADC and SBC in both 8-bit and
+16-bit accumulator widths. Generated native helpers implement carry, overflow,
+negative and zero flags, preserve the accumulator high byte in 8-bit mode, and
+apply packed-BCD correction when the decimal flag is set. This is still only
+instruction-level translation: it does not provide complete CPU execution,
+cycle timing, interrupts, or a full machine bus.

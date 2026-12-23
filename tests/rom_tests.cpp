@@ -44,6 +44,21 @@ static snes::RomImage make_test_rom() {
     assert(cmp_emitted.supported);
     assert(cmp_emitted.source.find("snes_compare(s, s.a, 4660, 65535)") != std::string::npos);
 
+    snes::DisassemblyLine emit_adc;
+    emit_adc.pc = 0x008038; emit_adc.opcode = 0x69; emit_adc.length = 2;
+    emit_adc.mnemonic = "ADC"; emit_adc.bytes = {0x69, 0x01};
+    const auto adc_emitted = snes::emit_cpp_basic_block({emit_adc});
+    assert(adc_emitted.supported);
+    assert(adc_emitted.source.find("snes_adc_sbc(s, 1U, 255U, false)") != std::string::npos);
+    assert(adc_emitted.source.find("decimal_carry") != std::string::npos);
+
+    snes::DisassemblyLine emit_sbc;
+    emit_sbc.pc = 0x008039; emit_sbc.opcode = 0xE9; emit_sbc.length = 3;
+    emit_sbc.mnemonic = "SBC"; emit_sbc.bytes = {0xE9, 0x00, 0x80};
+    const auto sbc_emitted = snes::emit_cpp_basic_block({emit_sbc});
+    assert(sbc_emitted.supported);
+    assert(sbc_emitted.source.find("snes_adc_sbc(s, 32768U, 65535U, true)") != std::string::npos);
+
     snes::DisassemblyLine emit_bit;
     emit_bit.pc = 0x008030; emit_bit.opcode = 0x89; emit_bit.length = 2;
     emit_bit.mnemonic = "BIT"; emit_bit.bytes = {0x89, 0x80};
