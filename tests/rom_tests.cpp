@@ -189,5 +189,30 @@ int main() {
     assert(absolute_store.supported);
     assert(absolute_store.source.find("snes_write8(s, address") != std::string::npos);
     assert(absolute_store.source.find("s.a >> 8U") != std::string::npos);
+    assert(absolute_store.source.find("(address & 0xFF0000U) | ((address + 1U) & 0xFFFFU)") != std::string::npos);
+
+    snes::DisassemblyLine emit_stz_dp;
+    emit_stz_dp.pc = 0x008060; emit_stz_dp.opcode = 0x64;
+    emit_stz_dp.length = 2; emit_stz_dp.mnemonic = "STZ";
+    emit_stz_dp.bytes = {0x64, 0xFF};
+    const auto stz_dp = snes::emit_cpp_basic_block({emit_stz_dp});
+    assert(stz_dp.supported);
+    assert(stz_dp.source.find("(s.p & 32U) == 0") != std::string::npos);
+
+    snes::DisassemblyLine emit_stz_abs;
+    emit_stz_abs.pc = 0x008070; emit_stz_abs.opcode = 0x9C;
+    emit_stz_abs.length = 3; emit_stz_abs.mnemonic = "STZ";
+    emit_stz_abs.bytes = {0x9C, 0xFF, 0xFF};
+    const auto stz_abs = snes::emit_cpp_basic_block({emit_stz_abs});
+    assert(stz_abs.supported);
+    assert(stz_abs.source.find("(address & 0xFF0000U) | ((address + 1U) & 0xFFFFU)") != std::string::npos);
+
+    snes::DisassemblyLine emit_stx_abs;
+    emit_stx_abs.pc = 0x008080; emit_stx_abs.opcode = 0x8E;
+    emit_stx_abs.length = 3; emit_stx_abs.mnemonic = "STX";
+    emit_stx_abs.bytes = {0x8E, 0x00, 0x20};
+    const auto stx_abs = snes::emit_cpp_basic_block({emit_stx_abs});
+    assert(stx_abs.supported);
+    assert(stx_abs.source.find("s.x >> 8U") != std::string::npos);
 
 }
