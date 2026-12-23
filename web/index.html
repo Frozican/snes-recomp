@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>SNES Recomp</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header><div class="mark">SR</div><div><h1>SNES Recomp</h1><p>ROM analysis · native reconstruction research</p></div></header>
+    <section class="panel">
+      <h2>Load a ROM</h2>
+      <p class="muted">The file is inspected locally in your browser and is not uploaded.</p>
+      <label class="drop" for="rom"><span>Choose an .sfc or .smc file</span><input id="rom" type="file" accept=".sfc,.smc,application/octet-stream"></label>
+      <div id="status" class="status" aria-live="polite">No ROM selected.</div>
+    </section>
+    <section class="panel">
+      <h2>Target platform</h2>
+      <div class="targets">
+        <label><input type="checkbox" checked disabled> Windows</label>
+        <label><input type="checkbox" checked disabled> Linux</label>
+        <label><input type="checkbox" checked disabled> Android APK</label>
+        <label><input type="checkbox" checked disabled> macOS</label>
+        <label><input type="checkbox" checked disabled> iOS project</label>
+      </div>
+      <p class="muted">Targets are planned. This prototype only inspects ROM metadata; it does not yet generate playable ports or APKs.</p>
+    </section>
+    <section class="panel">
+      <h2>Cartridge header</h2>
+      <dl id="details"><dt>Status</dt><dd>Waiting for ROM</dd></dl>
+    </section>
+    <footer>Early prototype · Keep commercial ROMs out of this repository.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

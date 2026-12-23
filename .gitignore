@@ -1,0 +1,11 @@
+build/
+cmake-build-*/
+dist/
+node_modules/
+*.sfc
+*.smc
+*.swc
+*.rom
+*.bin
+.DS_Store
+Thumbs.db
