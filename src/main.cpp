@@ -1,4 +1,5 @@
 #include "snes/disassembler.hpp"
+#include "snes/cpp_emitter.hpp"
 #include "snes/game_profile.hpp"
 #include "snes/header.hpp"
 #include "snes/rom_image.hpp"
@@ -10,7 +11,7 @@
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble|--cfg|--profile]\n";
+        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble|--cfg|--profile|--emit-cpp]\n";
         return 2;
     }
     try {
@@ -42,6 +43,24 @@ int main(int argc, char** argv) {
             } else {
                 std::cout << "\nNo known game profile matched this header fingerprint.\n";
             }
+        } else if (mode == "--emit-cpp") {
+            const auto analysis = snes::analyze_lorom_control_flow(rom);
+            std::vector<snes::DisassemblyLine> block;
+            std::uint32_t expected = analysis.start_pc;
+            for (const auto& line : analysis.instructions) {
+                if (line.pc != expected || line.is_control_flow) break;
+                block.push_back(line);
+                expected = (line.pc & 0xFF0000U) | static_cast<std::uint16_t>(
+                    static_cast<std::uint16_t>(line.pc) + line.length);
+            }
+            const auto emitted = snes::emit_cpp_basic_block(block);
+            if (!emitted.supported) {
+                std::cerr << "No native C++ block emitted.\\n";
+                for (const auto& diagnostic : emitted.diagnostics)
+                    std::cerr << "  " << diagnostic << "\\n";
+                return 3;
+            }
+            std::cout << emitted.source;
         } else if (mode == "--disassemble" || mode == "--cfg") {
             const auto dis = mode == "--cfg"
                 ? snes::analyze_lorom_control_flow(rom)

@@ -1,4 +1,5 @@
 #include "snes/disassembler.hpp"
+#include "snes/cpp_emitter.hpp"
 #include "snes/game_profile.hpp"
 #include "snes/header.hpp"
 #include "snes/rom_image.hpp"
@@ -121,5 +122,24 @@ int main() {
     const auto turrican_header = snes::inspect_header(turrican_rom);
     const auto* turrican_profile = snes::identify_game_profile(turrican_header, turrican_rom.size());
     assert(turrican_profile && turrican_profile->id == "super-turrican-us");
+
+    // The experimental native emitter accepts only a contiguous, straight-line subset.
+    std::vector<snes::DisassemblyLine> emit_block;
+    snes::DisassemblyLine emit_lda;
+    emit_lda.pc = 0x008000; emit_lda.opcode = 0xA9; emit_lda.length = 2;
+    emit_lda.mnemonic = "LDA"; emit_lda.bytes = {0xA9, 0x42};
+    emit_block.push_back(emit_lda);
+    snes::DisassemblyLine emit_sec;
+    emit_sec.pc = 0x008002; emit_sec.opcode = 0x38; emit_sec.length = 1;
+    emit_sec.mnemonic = "SEC"; emit_sec.bytes = {0x38};
+    emit_block.push_back(emit_sec);
+    const auto emitted = snes::emit_cpp_basic_block(emit_block);
+    assert(emitted.supported);
+    assert(emitted.source.find("translated_block") != std::string::npos);
+    assert(emitted.source.find("s.a & 0xFF00") != std::string::npos);
+    assert(emitted.source.find("s.p | 0x01") != std::string::npos);
+    auto invalid_block = emit_block;
+    invalid_block[1].pc = 0x008004;
+    assert(!snes::emit_cpp_basic_block(invalid_block).supported);
 
 }

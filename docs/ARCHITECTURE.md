@@ -51,6 +51,17 @@ may change status. Interrupt roots, jump tables and code/data classification
 remain unresolved. A direct 24-bit jump is followed, but dynamic bank
 switching and cartridge-specific mapping remain out of scope.
 
+## Experimental native C++ emitter
+
+A first code-generation slice emits a straight-line subset (NOP, CLC, SEC, REP,
+SEP, and immediate LDA/LDX/LDY) into a standalone C++ function operating on an
+explicit CPU-state structure. The emitter rejects control flow, gaps, and all
+other opcodes instead of silently generating incorrect code. The CLI option
+`--emit-cpp` attempts to emit only the contiguous supported prefix beginning at
+the reset vector. This is a backend prototype, not a playable native port; it
+does not yet implement memory access, flags beyond carry/width control, or
+branch translation.
+
 ## Required stages before native recompilation
 
 1. **Cartridge model:** validate header candidates, board type, enhancement chips,

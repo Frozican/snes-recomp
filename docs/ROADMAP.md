@@ -30,7 +30,8 @@
 - [ ] Record unsupported hardware behavior explicitly
 
 ## Phase 4 — Native reconstruction
-- [ ] Implement a static 65C816-to-native-code backend
+- [x] Prototype a guarded straight-line C++ emitter for a small immediate/flag opcode subset
+- [ ] Expand and verify 65C816 semantics and add basic-block/control-flow code generation
 - [ ] Define native rendering/audio/input/memory interfaces
 - [ ] Reconstruct game-specific logic and hardware interactions
 - [ ] SDL3 host layer
