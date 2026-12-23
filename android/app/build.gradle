@@ -1,0 +1,20 @@
+plugins { id("com.android.application") }
+
+android {
+    namespace = "dev.frozican.snesrecomp"
+    compileSdk = 35
+    ndkVersion = "27.2.12479018"
+
+    defaultConfig {
+        applicationId = "dev.frozican.snesrecomp"
+        minSdk = 24
+        targetSdk = 28
+        versionCode = 1
+        versionName = "0.1.0-preview"
+        externalNativeBuild { cmake { cppFlags += listOf("-std=c++20") } }
+    }
+    externalNativeBuild {
+        cmake { path = file("../../CMakeLists.txt"); version = "3.22.1" }
+    }
+    buildTypes { release { isMinifyEnabled = false } }
+}

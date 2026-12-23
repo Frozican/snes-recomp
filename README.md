@@ -26,7 +26,7 @@ The initial profile match uses ROM size and internal header fields. It is not a 
 
 The intended output is a genuine native application for Windows, Linux, Android (APK), macOS and iOS, not a SNES emulator bundled at runtime. Achieving that requires reconstructing each game's code and replacing its SNES hardware dependencies with native implementations. A generic ROM-to-C++ conversion cannot reliably recover original source code; dynamic code/data boundaries, indirect control flow, timing and hardware registers make this a substantial reverse-engineering task.
 
-## Build the inspector
+## Android APK preview\n\nThe **Android APK preview** workflow builds an installable APK. Download `snes-recomp-android-inspector-preview` from the workflow run's Artifacts section. It uses the C++ core through JNI and inspects a locally selected `.sfc` / `.smc` file. **It is not a playable game port**: native 65C816 reconstruction and SNES graphics/audio/input hardware are not implemented yet.\n\n## Build the inspector
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

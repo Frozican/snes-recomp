@@ -42,7 +42,7 @@
 ## Phase 5 — Packaging
 - [ ] Windows executable
 - [ ] Linux packages
-- [ ] Android NDK / APK
+- [x] Android NDK / APK packaging for the ROM-inspector preview (not gameplay)\n- [ ] Android APK containing a playable native-recompiled game
 - [ ] macOS app bundle
 - [ ] iOS Xcode project
 
