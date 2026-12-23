@@ -138,6 +138,7 @@ int main() {
     assert(emitted.source.find("translated_block") != std::string::npos);
     assert(emitted.source.find("s.a & 0xFF00") != std::string::npos);
     assert(emitted.source.find("s.p | 0x01") != std::string::npos);
+    assert(emitted.source.find("s.p & ~0x82") != std::string::npos);
     auto invalid_block = emit_block;
     invalid_block[1].pc = 0x008004;
     assert(!snes::emit_cpp_basic_block(invalid_block).supported);

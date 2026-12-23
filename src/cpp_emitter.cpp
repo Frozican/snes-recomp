@@ -77,14 +77,22 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             if (ins.length == 2) {
                 if (accumulator) {
                     out << "    s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | "
-                        << (value & 0xFFU) << ");\n";
+                        << (value & 0xFFU) << ");\\n";
                 } else {
                     out << "    s." << reg << " = static_cast<std::uint16_t>("
-                        << (value & 0xFFU) << ");\n";
+                        << (value & 0xFFU) << ");\\n";
                 }
+                const auto nz = ((value & 0x80U) ? 0x80U : 0U) |
+                    ((value & 0xFFU) == 0 ? 0x02U : 0U);
+                out << "    s.p = static_cast<std::uint8_t>((s.p & ~0x82) | "
+                    << nz << ");\\n";
             } else if (ins.length == 3) {
                 out << "    s." << reg << " = static_cast<std::uint16_t>("
-                    << (value & 0xFFFFU) << ");\n";
+                    << (value & 0xFFFFU) << ");\\n";
+                const auto nz = ((value & 0x8000U) ? 0x80U : 0U) |
+                    ((value & 0xFFFFU) == 0 ? 0x02U : 0U);
+                out << "    s.p = static_cast<std::uint8_t>((s.p & ~0x82) | "
+                    << nz << ");\\n";
             } else {
                 result.diagnostics.emplace_back("Invalid immediate width at $" +
                     std::to_string(ins.pc) + ".");
