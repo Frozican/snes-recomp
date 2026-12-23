@@ -19,7 +19,17 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         << "    std::uint16_t a{}, x{}, y{};\n"
         << "    std::uint8_t p{0x34};\n"
         << "    bool emulation{true};\n"
+        << "    std::uint8_t dbr{};\n"
+        << "    void* bus{};\n"
+        << "    std::uint8_t (*read8)(void*, std::uint32_t){};\n"
+        << "    void (*write8)(void*, std::uint32_t, std::uint8_t){};\n"
         << "};\n\n"
+        << "inline std::uint8_t snes_read8(SnesCpuState& s, std::uint32_t a) {\n"
+        << "    return s.read8 ? s.read8(s.bus, a & 0xFFFFFFU) : 0;\n"
+        << "}\n"
+        << "inline void snes_write8(SnesCpuState& s, std::uint32_t a, std::uint8_t v) {\n"
+        << "    if (s.write8) s.write8(s.bus, a & 0xFFFFFFU, v);\n"
+        << "}\n"
         << "inline void snes_set_nz(SnesCpuState& s, std::uint16_t v, std::uint16_t mask) {\n"
         << "    v = static_cast<std::uint16_t>(v & mask);\n"
         << "    const auto sign = static_cast<std::uint16_t>(mask == 0xFF ? 0x80 : 0x8000);\n"
@@ -138,6 +148,40 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
                 (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
             const char* reg = op == 0xC9 ? "a" : (op == 0xE0 ? "x" : "y");
             out << "    snes_compare(s, s." << reg << ", " << value << ", " << mask << ");\n";
+            break;
+        }
+        case 0xAD: case 0xAE: case 0xAC: { // LDA/LDX/LDY absolute, DBR-relative
+            if (ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid absolute address width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned address = static_cast<unsigned>(ins.bytes[1]) |
+                (static_cast<unsigned>(ins.bytes[2]) << 8U);
+            const char* reg = op == 0xAD ? "a" : (op == 0xAE ? "x" : "y");
+            const unsigned width_flag = op == 0xAD ? 0x20U : 0x10U;
+            out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.dbr) << 16U) | "
+                << address << "U; const auto lo = snes_read8(s, address);\\n"
+                << "      if ((s.p & " << width_flag << "U) != 0) {\\n";
+            if (op == 0xAD)
+                out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\\n";
+            else
+                out << "        s." << reg << " = lo;\\n";
+            out << "        snes_set_nz(s, lo, 0xFFU);\\n"
+                << "      } else { const auto hi = snes_read8(s, (address + 1U) & 0xFFFFFFU); "
+                << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\\n"
+                << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\\n";
+            break;
+        }
+        case 0x8D: { // STA absolute, DBR-relative
+            if (ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid absolute address width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned address = static_cast<unsigned>(ins.bytes[1]) |
+                (static_cast<unsigned>(ins.bytes[2]) << 8U);
+            out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.dbr) << 16U) | "
+                << address << "U; snes_write8(s, address, static_cast<std::uint8_t>(s.a));\\n"
+                << "      if ((s.p & 0x20U) == 0) snes_write8(s, (address + 1U) & 0xFFFFFFU, static_cast<std::uint8_t>(s.a >> 8U)); }\\n";
             break;
         }
         case 0x89: { // BIT immediate: only Z is affected
