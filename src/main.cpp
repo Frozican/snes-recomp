@@ -56,9 +56,9 @@ int main(int argc, char** argv) {
             }
             const auto emitted = snes::emit_cpp_basic_block(block);
             if (!emitted.supported) {
-                std::cerr << "No native C++ block emitted.\\n";
+                std::cerr << "No native C++ block emitted.\n";
                 for (const auto& diagnostic : emitted.diagnostics)
-                    std::cerr << "  " << diagnostic << "\\n";
+                    std::cerr << "  " << diagnostic << "\n";
                 return 3;
             }
             std::cout << emitted.source;
