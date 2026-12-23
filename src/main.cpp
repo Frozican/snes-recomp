@@ -1,13 +1,15 @@
+#include "snes/disassembler.hpp"
 #include "snes/header.hpp"
 #include "snes/rom_image.hpp"
 
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <string>
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::cerr << "Usage: snes-inspect <game.sfc|game.smc>\n";
+    if (argc < 2 || argc > 3) {
+        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble]\n";
         return 2;
     }
     try {
@@ -27,8 +29,22 @@ int main(int argc, char** argv) {
                   << "Reset vector: 0x" << std::setw(4) << h.reset_vector << "\n"
                   << "Checksum/complement: 0x" << std::setw(4) << h.checksum
                   << " / 0x" << std::setw(4) << h.checksum_complement << "\n"
-                  << "Complement relationship: " << (h.checksum_complement_valid ? "valid" : "invalid") << "\n"
-                  << "Note: header scoring is heuristic; it is not full cartridge verification.\n";
+                  << "Complement relationship: " << (h.checksum_complement_valid ? "valid" : "invalid") << "\n";
+        if (argc == 3 && std::string(argv[2]) == "--disassemble") {
+            const auto dis = snes::disassemble_lorom(rom);
+            std::cout << "\n65C816 disassembly (experimental, LoROM linear sweep)\n";
+            for (const auto& warning : dis.warnings) std::cout << "WARNING: " << warning << "\n";
+            for (const auto& line : dis.instructions) {
+                std::cout << std::hex << std::uppercase << std::setw(6) << std::setfill('0') << line.pc
+                          << "  ";
+                for (const auto byte : line.bytes)
+                    std::cout << std::setw(2) << static_cast<unsigned>(byte) << " ";
+                std::cout << "  " << line.mnemonic << " " << line.operand << "\n";
+            }
+            std::cout << std::dec << "Decoded bytes: " << dis.decoded_bytes
+                      << " | instructions: " << dis.instructions.size() << "\n";
+        }
+        std::cout << "Note: header scoring is heuristic; it is not full cartridge verification.\n";
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
         return 1;

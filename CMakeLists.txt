@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(snescore
     src/rom_image.cpp
     src/header.cpp
+    src/disassembler.cpp
 )
 target_include_directories(snescore PUBLIC include)
 target_compile_features(snescore PUBLIC cxx_std_20)

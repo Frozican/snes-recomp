@@ -10,7 +10,10 @@
 - [ ] Stronger validation against known-good cartridge databases and edge cases
 
 ## Phase 2 — 65C816 analysis
-- [ ] Complete opcode metadata and instruction-length handling
+- [x] Initial opcode mnemonic and instruction-length tables
+- [x] Experimental LoROM linear-sweep disassembler
+- [x] Relative branch target calculation
+- [ ] Complete opcode/addressing-mode verification against a trusted test suite
 - [ ] Track emulation/native mode and M/X register-width flags
 - [ ] Bank-aware control-flow graph
 - [ ] Indirect jump/call analysis and uncertainty reporting
