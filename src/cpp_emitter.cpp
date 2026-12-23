@@ -20,6 +20,17 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         << "    std::uint8_t p{0x34};\n"
         << "    bool emulation{true};\n"
         << "};\n\n"
+        << "inline void snes_set_nz(SnesCpuState& s, std::uint16_t v, std::uint16_t mask) {\n"
+        << "    v = static_cast<std::uint16_t>(v & mask);\n"
+        << "    const auto sign = static_cast<std::uint16_t>(mask == 0xFF ? 0x80 : 0x8000);\n"
+        << "    s.p = static_cast<std::uint8_t>((s.p & ~0x82) | (v == 0 ? 0x02 : 0) | ((v & sign) ? 0x80 : 0));\n"
+        << "}\n"
+        << "inline void snes_compare(SnesCpuState& s, std::uint16_t a, std::uint16_t b, std::uint16_t mask) {\n"
+        << "    a = static_cast<std::uint16_t>(a & mask); b = static_cast<std::uint16_t>(b & mask);\n"
+        << "    const auto d = static_cast<std::uint16_t>((a - b) & mask);\n"
+        << "    s.p = static_cast<std::uint8_t>((s.p & ~0x01) | (a >= b ? 1 : 0));\n"
+        << "    snes_set_nz(s, d, mask);\n"
+        << "}\n\n"
         << "inline void translated_block(SnesCpuState& s) {\n";
 
     std::uint32_t expected_pc = instructions.front().pc;
@@ -77,27 +88,68 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             if (ins.length == 2) {
                 if (accumulator) {
                     out << "    s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | "
-                        << (value & 0xFFU) << ");\\n";
+                        << (value & 0xFFU) << ");\n";
                 } else {
                     out << "    s." << reg << " = static_cast<std::uint16_t>("
-                        << (value & 0xFFU) << ");\\n";
+                        << (value & 0xFFU) << ");\n";
                 }
                 const auto nz = ((value & 0x80U) ? 0x80U : 0U) |
                     ((value & 0xFFU) == 0 ? 0x02U : 0U);
                 out << "    s.p = static_cast<std::uint8_t>((s.p & ~0x82) | "
-                    << nz << ");\\n";
+                    << nz << ");\n";
             } else if (ins.length == 3) {
                 out << "    s." << reg << " = static_cast<std::uint16_t>("
-                    << (value & 0xFFFFU) << ");\\n";
+                    << (value & 0xFFFFU) << ");\n";
                 const auto nz = ((value & 0x8000U) ? 0x80U : 0U) |
                     ((value & 0xFFFFU) == 0 ? 0x02U : 0U);
                 out << "    s.p = static_cast<std::uint8_t>((s.p & ~0x82) | "
-                    << nz << ");\\n";
+                    << nz << ");\n";
             } else {
                 result.diagnostics.emplace_back("Invalid immediate width at $" +
                     std::to_string(ins.pc) + ".");
                 return result;
             }
+            break;
+        }
+        case 0x29: case 0x09: case 0x49: { // AND/ORA/EOR immediate
+            if (ins.length != 2 && ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid immediate width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned mask = ins.length == 2 ? 0xFFU : 0xFFFFU;
+            const unsigned value = static_cast<unsigned>(ins.bytes[1]) |
+                (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
+            const char* operation = op == 0x29 ? "&" : (op == 0x09 ? "|" : "^");
+            out << "    { const auto v = static_cast<std::uint16_t>((s.a " << operation
+                << " " << value << ") & " << mask << ");\n";
+            if (mask == 0xFFU)
+                out << "      s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | v);\n";
+            else out << "      s.a = v;\n";
+            out << "      snes_set_nz(s, v, " << mask << "); }\n";
+            break;
+        }
+        case 0xC9: case 0xE0: case 0xC0: { // CMP/CPX/CPY immediate
+            if (ins.length != 2 && ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid immediate width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned mask = ins.length == 2 ? 0xFFU : 0xFFFFU;
+            const unsigned value = static_cast<unsigned>(ins.bytes[1]) |
+                (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
+            const char* reg = op == 0xC9 ? "a" : (op == 0xE0 ? "x" : "y");
+            out << "    snes_compare(s, s." << reg << ", " << value << ", " << mask << ");\n";
+            break;
+        }
+        case 0x89: { // BIT immediate: only Z is affected
+            if (ins.length != 2 && ins.length != 3) {
+                result.diagnostics.emplace_back("Invalid immediate width at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned mask = ins.length == 2 ? 0xFFU : 0xFFFFU;
+            const unsigned value = static_cast<unsigned>(ins.bytes[1]) |
+                (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
+            out << "    s.p = static_cast<std::uint8_t>((s.p & ~0x02) | ((s.a & "
+                << value << ") == 0 ? 0x02 : 0));\n";
             break;
         }
         default:
