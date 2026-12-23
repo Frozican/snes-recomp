@@ -29,42 +29,6 @@ static snes::RomImage make_test_rom() {
     // Separate destination reached by branch
     bytes[0x0016] = 0xDB;
     return snes::RomImage(std::move(bytes));
-    snes::DisassemblyLine emit_and;
-    emit_and.pc = 0x008010; emit_and.opcode = 0x29; emit_and.length = 2;
-    emit_and.mnemonic = "AND"; emit_and.bytes = {0x29, 0x0F};
-    const auto and_emitted = snes::emit_cpp_basic_block({emit_and});
-    assert(and_emitted.supported);
-    assert(and_emitted.source.find("s.a & 15") != std::string::npos);
-    assert(and_emitted.source.find("snes_set_nz") != std::string::npos);
-
-    snes::DisassemblyLine emit_cmp;
-    emit_cmp.pc = 0x008020; emit_cmp.opcode = 0xC9; emit_cmp.length = 3;
-    emit_cmp.mnemonic = "CMP"; emit_cmp.bytes = {0xC9, 0x34, 0x12};
-    const auto cmp_emitted = snes::emit_cpp_basic_block({emit_cmp});
-    assert(cmp_emitted.supported);
-    assert(cmp_emitted.source.find("snes_compare(s, s.a, 4660, 65535)") != std::string::npos);
-
-    snes::DisassemblyLine emit_adc;
-    emit_adc.pc = 0x008038; emit_adc.opcode = 0x69; emit_adc.length = 2;
-    emit_adc.mnemonic = "ADC"; emit_adc.bytes = {0x69, 0x01};
-    const auto adc_emitted = snes::emit_cpp_basic_block({emit_adc});
-    assert(adc_emitted.supported);
-    assert(adc_emitted.source.find("snes_adc_sbc(s, 1U, 255U, false)") != std::string::npos);
-    assert(adc_emitted.source.find("decimal_carry") != std::string::npos);
-
-    snes::DisassemblyLine emit_sbc;
-    emit_sbc.pc = 0x008039; emit_sbc.opcode = 0xE9; emit_sbc.length = 3;
-    emit_sbc.mnemonic = "SBC"; emit_sbc.bytes = {0xE9, 0x00, 0x80};
-    const auto sbc_emitted = snes::emit_cpp_basic_block({emit_sbc});
-    assert(sbc_emitted.supported);
-    assert(sbc_emitted.source.find("snes_adc_sbc(s, 32768U, 65535U, true)") != std::string::npos);
-
-    snes::DisassemblyLine emit_bit;
-    emit_bit.pc = 0x008030; emit_bit.opcode = 0x89; emit_bit.length = 2;
-    emit_bit.mnemonic = "BIT"; emit_bit.bytes = {0x89, 0x80};
-    const auto bit_emitted = snes::emit_cpp_basic_block({emit_bit});
-    assert(bit_emitted.supported);
-    assert(bit_emitted.source.find("s.a & 128") != std::string::npos);
 
 }
 
@@ -159,6 +123,44 @@ int main() {
     const auto turrican_header = snes::inspect_header(turrican_rom);
     const auto* turrican_profile = snes::identify_game_profile(turrican_header, turrican_rom.size());
     assert(turrican_profile && turrican_profile->id == "super-turrican-us");
+
+    snes::DisassemblyLine emit_and;
+    emit_and.pc = 0x008010; emit_and.opcode = 0x29; emit_and.length = 2;
+    emit_and.mnemonic = "AND"; emit_and.bytes = {0x29, 0x0F};
+    const auto and_emitted = snes::emit_cpp_basic_block({emit_and});
+    assert(and_emitted.supported);
+    assert(and_emitted.source.find("s.a & 15") != std::string::npos);
+    assert(and_emitted.source.find("snes_set_nz") != std::string::npos);
+
+    snes::DisassemblyLine emit_cmp;
+    emit_cmp.pc = 0x008020; emit_cmp.opcode = 0xC9; emit_cmp.length = 3;
+    emit_cmp.mnemonic = "CMP"; emit_cmp.bytes = {0xC9, 0x34, 0x12};
+    const auto cmp_emitted = snes::emit_cpp_basic_block({emit_cmp});
+    assert(cmp_emitted.supported);
+    assert(cmp_emitted.source.find("snes_compare(s, s.a, 4660, 65535)") != std::string::npos);
+
+    snes::DisassemblyLine emit_adc;
+    emit_adc.pc = 0x008038; emit_adc.opcode = 0x69; emit_adc.length = 2;
+    emit_adc.mnemonic = "ADC"; emit_adc.bytes = {0x69, 0x01};
+    const auto adc_emitted = snes::emit_cpp_basic_block({emit_adc});
+    assert(adc_emitted.supported);
+    assert(adc_emitted.source.find("snes_adc_sbc(s, 1U, 255U, false)") != std::string::npos);
+    assert(adc_emitted.source.find("decimal_carry") != std::string::npos);
+
+    snes::DisassemblyLine emit_sbc;
+    emit_sbc.pc = 0x008039; emit_sbc.opcode = 0xE9; emit_sbc.length = 3;
+    emit_sbc.mnemonic = "SBC"; emit_sbc.bytes = {0xE9, 0x00, 0x80};
+    const auto sbc_emitted = snes::emit_cpp_basic_block({emit_sbc});
+    assert(sbc_emitted.supported);
+    assert(sbc_emitted.source.find("snes_adc_sbc(s, 32768U, 65535U, true)") != std::string::npos);
+
+    snes::DisassemblyLine emit_bit;
+    emit_bit.pc = 0x008030; emit_bit.opcode = 0x89; emit_bit.length = 2;
+    emit_bit.mnemonic = "BIT"; emit_bit.bytes = {0x89, 0x80};
+    const auto bit_emitted = snes::emit_cpp_basic_block({emit_bit});
+    assert(bit_emitted.supported);
+    assert(bit_emitted.source.find("s.a & 128") != std::string::npos);
+
 
     // The experimental native emitter accepts only a contiguous, straight-line subset.
     std::vector<snes::DisassemblyLine> emit_block;

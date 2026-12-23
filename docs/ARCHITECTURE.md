@@ -55,11 +55,11 @@ switching and cartridge-specific mapping remain out of scope.
 
 The experimental code generator emits a guarded straight-line subset into a
 standalone C++ function. Supported operations currently include NOP, CLC, SEC,
-REP, SEP, immediate LDA/LDX/LDY, AND/ORA/EOR, CMP/CPX/CPY and immediate BIT.
-Generated helpers update N/Z and compare carry semantics for 8- and 16-bit
-operands. The instruction width comes from the analyzed instruction length.
-Control flow, memory operands, decimal arithmetic, and unsupported opcodes are
-still rejected. The CLI option `--emit-cpp` attempts to emit only the contiguous
+REP, SEP, immediate LDA/LDX/LDY, AND/ORA/EOR, CMP/CPX/CPY, immediate BIT and
+immediate ADC/SBC. Arithmetic helpers update N/Z/C/V and include packed-BCD
+correction for 8- and 16-bit accumulator widths. This is still only a subset:
+control flow, many memory operands, cycle timing and unsupported opcodes are
+rejected. The CLI option `--emit-cpp` attempts to emit only the contiguous
 supported prefix beginning at the reset vector. This remains a backend
 prototype, not a playable native port.
 

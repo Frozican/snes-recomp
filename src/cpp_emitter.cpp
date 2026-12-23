@@ -177,7 +177,7 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             const unsigned value = static_cast<unsigned>(ins.bytes[1]) |
                 (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
             out << "    snes_adc_sbc(s, " << value << "U, " << mask << "U, "
-                << (op == 0xE9 ? "true" : "false") << ");\\n";
+                << (op == 0xE9 ? "true" : "false") << ");\n";
             break;
         }
         case 0xC9: case 0xE0: case 0xC0: { // CMP/CPX/CPY immediate
