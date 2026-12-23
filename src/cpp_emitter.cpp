@@ -20,6 +20,7 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         << "    std::uint8_t p{0x34};\n"
         << "    bool emulation{true};\n"
         << "    std::uint8_t dbr{};\n"
+        << "    std::uint16_t d{};\n"
         << "    void* bus{};\n"
         << "    std::uint8_t (*read8)(void*, std::uint32_t){};\n"
         << "    void (*write8)(void*, std::uint32_t, std::uint8_t){};\n"
@@ -148,6 +149,41 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
                 (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
             const char* reg = op == 0xC9 ? "a" : (op == 0xE0 ? "x" : "y");
             out << "    snes_compare(s, s." << reg << ", " << value << ", " << mask << ");\n";
+            break;
+        }
+        case 0xA5: case 0xA6: case 0xA4: // LDA/LDX/LDY direct page
+        case 0x85: case 0x86: case 0x84: // STA/STX/STY direct page
+        case 0x64: { // STZ direct page
+            if (ins.length != 2) {
+                result.diagnostics.emplace_back("Invalid direct-page operand at $" + std::to_string(ins.pc) + ".");
+                return result;
+            }
+            const unsigned address = ins.bytes[1];
+            const bool load = op == 0xA5 || op == 0xA6 || op == 0xA4;
+            const bool zero_store = op == 0x64;
+            const char* reg = (op == 0xA5 || op == 0x85) ? "a" :
+                ((op == 0xA6 || op == 0x86) ? "x" : "y");
+            const unsigned width_flag = reg[0] == 'a' ? 0x20U : 0x10U;
+            out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.d) + "
+                << address << "U) & 0xFFFFU;\\n";
+            if (load) {
+                out << "      const auto lo = snes_read8(s, address);\\n"
+                    << "      if ((s.p & " << width_flag << "U) != 0) {\\n";
+                if (reg[0] == 'a')
+                    out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\\n";
+                else out << "        s." << reg << " = lo;\\n";
+                out << "        snes_set_nz(s, lo, 0xFFU);\\n"
+                    << "      } else { const auto hi = snes_read8(s, (address + 1U) & 0xFFFFU); "
+                    << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\\n"
+                    << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\\n";
+            } else {
+                const char* source = zero_store ? "0U" : (std::string("static_cast<std::uint8_t>(s.") + reg + ")").c_str();
+                if (zero_store) out << "      snes_write8(s, address, 0U);\\n";
+                else out << "      snes_write8(s, address, static_cast<std::uint8_t>(s." << reg << "));\\n";
+                if (!zero_store)
+                    out << "      if ((s.p & " << width_flag << "U) == 0) snes_write8(s, (address + 1U) & 0xFFFFU, static_cast<std::uint8_t>(s." << reg << " >> 8U));\\n";
+                out << "    }\\n";
+            }
             break;
         }
         case 0xAD: case 0xAE: case 0xAC: { // LDA/LDX/LDY absolute, DBR-relative
