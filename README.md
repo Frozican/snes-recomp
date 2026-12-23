@@ -36,9 +36,33 @@ ctest --test-dir build --output-on-failure
 
 On Windows, the executable is named `snes-inspect.exe` and is placed in the build configuration's output directory.
 
-## Web prototype
+## Try the current prototype
 
-Open `web/index.html` in a browser, choose a ROM, inspect the detected metadata and export the JSON report. GitHub Pages deployment is configured through Actions; enable Pages with **GitHub Actions** as the build source in repository settings, then add the repository variable `ENABLE_GITHUB_PAGES=true`.
+Every successful GitHub Actions run publishes downloadable test builds:
+
+1. Open [Actions](https://github.com/Frozican/snes-recomp/actions).
+2. Select the newest **Build and test** run on `main`.
+3. Download `snes-inspect-windows`, `snes-inspect-Linux`, or `snes-inspect-macOS` under **Artifacts**.
+4. Download `snes-recomp-web-preview` to try the browser inspector locally.
+
+The browser prototype opens `web/index.html`, reads the selected ROM locally, displays the cartridge-header candidates and exports a JSON report. It does not upload the ROM.
+
+For the native C++ inspector, run:
+
+```sh
+# Header inspection
+./snes-inspect path/to/game.sfc
+
+# Experimental linear disassembly
+./snes-inspect path/to/game.sfc --disassemble
+
+# Experimental reachable-code analysis
+./snes-inspect path/to/game.sfc --cfg
+```
+
+On Windows use `snes-inspect.exe`. The CFG output is experimental: it currently targets standard LoROM and may miss code reached through indirect jumps, interrupt vectors or hardware-specific bank switching.
+
+GitHub Pages deployment can also be enabled by selecting **GitHub Actions** as the Pages build source in repository settings and adding the repository variable `ENABLE_GITHUB_PAGES=true`.
 
 ## Technical plan
 

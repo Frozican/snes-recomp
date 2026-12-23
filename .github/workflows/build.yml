@@ -26,6 +26,18 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
+      - name: Upload Windows inspector
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: snes-inspect-windows
+          path: build/Release/snes-inspect.exe
+      - name: Upload Unix inspector
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: snes-inspect-${{ runner.os }}
+          path: build/snes-inspect
 
   web:
     name: Browser tool checks
@@ -37,6 +49,11 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: node --check web/app.js
+      - name: Package browser prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: snes-recomp-web-preview
+          path: web/
 
   pages:
     # Enable by adding repository variable ENABLE_GITHUB_PAGES=true after
