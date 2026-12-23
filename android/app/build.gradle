@@ -11,7 +11,7 @@ android {
         targetSdk = 28
         versionCode = 1
         versionName = "0.1.0-preview"
-        externalNativeBuild { cmake { cppFlags += listOf("-std=c++20") } }
+        externalNativeBuild { cmake { cppFlags += "-std=c++20" } }
     }
     externalNativeBuild {
         cmake { path = file("../../CMakeLists.txt"); version = "3.22.1" }
