@@ -142,4 +142,11 @@ int main() {
     invalid_block[1].pc = 0x008004;
     assert(!snes::emit_cpp_basic_block(invalid_block).supported);
 
+    snes::DisassemblyLine emit_ldx;
+    emit_ldx.pc = 0x008003; emit_ldx.opcode = 0xA2; emit_ldx.length = 3;
+    emit_ldx.mnemonic = "LDX"; emit_ldx.bytes = {0xA2, 0x34, 0x12};
+    const auto wide_emitted = snes::emit_cpp_basic_block({emit_ldx});
+    assert(wide_emitted.supported);
+    assert(wide_emitted.source.find("s.x = static_cast<std::uint16_t>(4660)") != std::string::npos);
+
 }

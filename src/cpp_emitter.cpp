@@ -29,7 +29,14 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
                 std::to_string(ins.pc) + "; basic blocks must be contiguous.");
             return result;
         }
-        if (ins.is_control_flow) {
+        const auto opcode = ins.opcode;
+        const bool is_control_opcode = opcode == 0x10 || opcode == 0x30 || opcode == 0x50 ||
+            opcode == 0x70 || opcode == 0x80 || opcode == 0x82 || opcode == 0x90 ||
+            opcode == 0xB0 || opcode == 0xD0 || opcode == 0xF0 || opcode == 0x20 ||
+            opcode == 0x22 || opcode == 0x4C || opcode == 0x5C || opcode == 0x6C ||
+            opcode == 0x7C || opcode == 0xDC || opcode == 0xFC || opcode == 0x40 ||
+            opcode == 0x60 || opcode == 0x6B || opcode == 0x00 || opcode == 0x02;
+        if (ins.is_control_flow || is_control_opcode) {
             result.diagnostics.emplace_back("Control-flow instruction at $" +
                 std::to_string(ins.pc) + " is not supported by this straight-line emitter.");
             return result;
@@ -65,21 +72,24 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
         case 0xA0: { // LDY immediate
             const bool accumulator = op == 0xA9;
             const char* reg = accumulator ? "a" : (op == 0xA2 ? "x" : "y");
-            const unsigned width_bit = accumulator ? 0x20U : 0x10U;
             const auto value = static_cast<unsigned>(ins.bytes[1]) |
                 (ins.length == 3 ? (static_cast<unsigned>(ins.bytes[2]) << 8U) : 0U);
-            out << "    if (s.emulation || (s.p & " << width_bit << ")) {\n";
-            if (accumulator) {
-                out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | "
-                    << (value & 0xFFU) << ");\n";
+            if (ins.length == 2) {
+                if (accumulator) {
+                    out << "    s.a = static_cast<std::uint16_t>((s.a & 0xFF00) | "
+                        << (value & 0xFFU) << ");\\n";
+                } else {
+                    out << "    s." << reg << " = static_cast<std::uint16_t>("
+                        << (value & 0xFFU) << ");\\n";
+                }
+            } else if (ins.length == 3) {
+                out << "    s." << reg << " = static_cast<std::uint16_t>("
+                    << (value & 0xFFFFU) << ");\\n";
             } else {
-                out << "        s." << reg << " = static_cast<std::uint16_t>("
-                    << (value & 0xFFU) << ");\n";
+                result.diagnostics.emplace_back("Invalid immediate width at $" +
+                    std::to_string(ins.pc) + ".");
+                return result;
             }
-            out << "    } else {\n"
-                << "        s." << reg << " = static_cast<std::uint16_t>("
-                << (value & 0xFFFFU) << ");\n"
-                << "    }\n";
             break;
         }
         default:
