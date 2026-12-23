@@ -17,7 +17,7 @@
 - [x] Conditional branch, direct jump and direct call edges
 - [x] Explicit unresolved indirect-jump and return edges
 - [ ] Verify all opcode lengths/addressing modes against trusted test vectors
-- [ ] Track E/M/X status flags and variable-width immediates
+- [x] Track E/M/X status flags and variable-width immediate operands (experimental)
 - [ ] Seed native/emulation interrupt-vector entry points
 - [ ] Recover indirect jumps and jump tables
 - [ ] Mark code/data confidence and overlapping instruction candidates

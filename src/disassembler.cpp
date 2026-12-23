@@ -7,6 +7,7 @@
 #include <queue>
 #include <set>
 #include <sstream>
+#include <tuple>
 #include <utility>
 
 namespace snes {
@@ -83,9 +84,9 @@ std::uint32_t next_pc(std::uint32_t pc, std::uint8_t length) {
     return bank | address;
 }
 
-DisassemblyLine decode(std::span<const std::uint8_t> image, std::size_t offset, std::uint32_t pc) {
+DisassemblyLine decode(std::span<const std::uint8_t> image, std::size_t offset, std::uint32_t pc, std::uint8_t forced_length = 0) {
     const auto op = image[offset];
-    const auto len = lengths[op];
+    const auto len = forced_length == 0 ? lengths[op] : forced_length;
     DisassemblyLine line;
     line.pc = pc;
     line.opcode = op;
@@ -178,122 +179,105 @@ DisassemblyResult analyze_lorom_control_flow(const RomImage& rom, std::size_t ma
         result.warnings.emplace_back("Reset vector is below $8000; cannot establish a LoROM entry point.");
         return result;
     }
-
+    struct CpuState { std::int8_t e{1}, m{1}, x{1}, c{-1}; };
+    struct Work { std::uint32_t pc; CpuState s; };
+    using Key = std::tuple<std::uint32_t,std::int8_t,std::int8_t,std::int8_t,std::int8_t>;
+    auto key = [](std::uint32_t pc, const CpuState& s) { return Key{pc,s.e,s.m,s.x,s.c}; };
+    auto normalize = [](CpuState& s) { if (s.e == 1) s.m = s.x = 1; };
+    auto length_for = [](std::uint8_t op, const CpuState& s) -> std::uint8_t {
+        const bool m = op==0x09||op==0x29||op==0x49||op==0x69||op==0x89||op==0xA9||op==0xC9||op==0xE9;
+        const bool x = op==0xA0||op==0xA2||op==0xC0||op==0xE0;
+        if (m) return s.m<0 ? 0 : (s.m==0 ? 3 : 2);
+        if (x) return s.x<0 ? 0 : (s.x==0 ? 3 : 2);
+        return lengths[op];
+    };
     result.start_pc = header.reset_vector;
-    result.warnings.emplace_back("Reachability analysis follows direct control flow from the reset vector only.");
-    result.warnings.emplace_back("M/X immediate widths still assume 8-bit operands; paths may desynchronize.");
-    result.warnings.emplace_back("Indirect jumps, jump tables, interrupt vectors and hardware bank changes are unresolved.");
-
-    std::queue<std::uint32_t> pending;
-    std::set<std::uint32_t> queued;
-    std::map<std::uint32_t, DisassemblyLine> decoded;
-    pending.push(result.start_pc);
-    queued.insert(result.start_pc);
-
-    auto enqueue = [&](std::uint32_t target) {
-        std::size_t target_offset{};
-        if (!lorom_offset(target, image.size(), target_offset)) {
-            result.warnings.emplace_back("Skipped out-of-range or non-ROM control-flow target " + hex(target, 6) + ".");
+    result.warnings.emplace_back("Reachability analysis tracks E/M/X and variable-width immediate operands from the reset vector.");
+    result.warnings.emplace_back("Call continuations conservatively invalidate M/X/C because callees may change processor status.");
+    result.warnings.emplace_back("Indirect jumps, jump tables, interrupt vectors and hardware bank changes remain unresolved.");
+    std::queue<Work> pending;
+    std::set<Key> visited;
+    std::map<std::uint32_t,DisassemblyLine> decoded;
+    std::map<std::uint32_t,std::uint8_t> decoded_lengths;
+    CpuState initial{};
+    pending.push({result.start_pc,initial}); visited.insert(key(result.start_pc,initial));
+    auto enqueue = [&](std::uint32_t pc, CpuState s) {
+        normalize(s);
+        std::size_t off{};
+        if (!lorom_offset(pc,image.size(),off)) {
+            result.warnings.emplace_back("Skipped out-of-range or non-ROM control-flow target "+hex(pc,6)+".");
             return;
         }
-        if (!decoded.contains(target) && queued.insert(target).second) pending.push(target);
+        if (visited.insert(key(pc,s)).second) pending.push({pc,s});
     };
-
-    while (!pending.empty() && decoded.size() < max_instructions) {
-        std::uint32_t pc = pending.front();
-        pending.pop();
-        std::size_t offset{};
-        if (!lorom_offset(pc, image.size(), offset)) continue;
-
-        // Follow a basic block linearly until a branch, terminator, existing
-        // instruction, or invalid address is reached.
-        while (decoded.size() < max_instructions) {
-            if (decoded.contains(pc)) break;
-            if (!lorom_offset(pc, image.size(), offset)) break;
-            const auto op = image[offset];
-            const auto len = lengths[op];
-            if (offset + len > image.size()) {
-                result.warnings.emplace_back("ROM ends in the middle of an instruction at " + hex(pc, 6) + ".");
+    while (!pending.empty() && decoded.size()<max_instructions) {
+        auto work=pending.front(); pending.pop();
+        auto pc=work.pc; auto state=work.s;
+        while (decoded.size()<max_instructions) {
+            std::size_t off{};
+            if (!lorom_offset(pc,image.size(),off)) break;
+            const auto op=image[off], len=length_for(op,state);
+            if (!len) {
+                result.warnings.emplace_back("Ambiguous M/X width at "+hex(pc,6)+"; stopped this path instead of guessing.");
                 break;
             }
-            auto line = decode(image, offset, pc);
-            const auto fallthrough = next_pc(pc, len);
-            bool continue_block = true;
-
-            if (conditional_branch(op)) {
-                const auto target = branch_target(pc, static_cast<std::int8_t>(image[offset + 1]), 2);
-                line.is_control_flow = line.has_static_target = true;
-                line.target = target;
-                line.operand = hex(target, 6);
-                result.edges.push_back({pc, target, FlowEdgeKind::ConditionalBranch, true});
-                result.edges.push_back({pc, fallthrough, FlowEdgeKind::Fallthrough, true});
-                enqueue(target);
-                enqueue(fallthrough);
-                continue_block = false;
-            } else if (op == 0x80 || op == 0x82) {
-                std::int32_t displacement{};
-                if (op == 0x80) displacement = static_cast<std::int8_t>(image[offset + 1]);
-                else displacement = static_cast<std::int16_t>(image[offset + 1] |
-                    (static_cast<std::uint16_t>(image[offset + 2]) << 8U));
-                const auto target = branch_target(pc, displacement, len);
-                line.is_control_flow = line.has_static_target = true;
-                line.target = target;
-                line.operand = hex(target, 6);
-                result.edges.push_back({pc, target, FlowEdgeKind::UnconditionalBranch, true});
-                enqueue(target);
-                continue_block = false;
-            } else if (op == 0x4C || op == 0x5C) {
-                const auto target = op == 0x5C
-                    ? static_cast<std::uint32_t>(image[offset + 1]) |
-                      (static_cast<std::uint32_t>(image[offset + 2]) << 8U) |
-                      (static_cast<std::uint32_t>(image[offset + 3]) << 16U)
-                    : vector_target(pc, static_cast<std::uint16_t>(image[offset + 1] |
-                      (static_cast<std::uint16_t>(image[offset + 2]) << 8U)));
-                line.is_control_flow = line.has_static_target = true;
-                line.target = target;
-                line.operand = hex(target, 6);
-                result.edges.push_back({pc, target, FlowEdgeKind::UnconditionalBranch, true});
-                enqueue(target);
-                continue_block = false;
-            } else if (op == 0x20 || op == 0x22) {
-                const auto target = op == 0x22
-                    ? static_cast<std::uint32_t>(image[offset + 1]) |
-                      (static_cast<std::uint32_t>(image[offset + 2]) << 8U) |
-                      (static_cast<std::uint32_t>(image[offset + 3]) << 16U)
-                    : vector_target(pc, static_cast<std::uint16_t>(image[offset + 1] |
-                      (static_cast<std::uint16_t>(image[offset + 2]) << 8U)));
-                line.is_control_flow = line.has_static_target = true;
-                line.target = target;
-                line.operand = hex(target, 6);
-                result.edges.push_back({pc, target, FlowEdgeKind::Call, true});
-                result.edges.push_back({pc, fallthrough, FlowEdgeKind::Fallthrough, true});
-                enqueue(target);
-                decoded.emplace(pc, std::move(line));
-                pc = fallthrough;
-                continue;
-            } else if (indirect_jump(op)) {
-                line.is_control_flow = true;
-                result.edges.push_back({pc, 0, FlowEdgeKind::Indirect, false});
-                continue_block = false;
-            } else if (terminal_return(op) || op == 0x00 || op == 0x02) {
-                line.is_control_flow = true;
-                result.edges.push_back({pc, 0, FlowEdgeKind::Return, false});
-                continue_block = false;
+            if (off+len>image.size()) {
+                result.warnings.emplace_back("ROM ends in the middle of an instruction at "+hex(pc,6)+".");
+                break;
             }
+            auto line=decode(image,off,pc,len);
+            const auto fall=next_pc(pc,len);
+            auto after=state;
+            if (op==0xC2 || op==0xE2) {
+                const auto mask=image[off+1]; const std::int8_t v=op==0xE2?1:0;
+                if (mask&0x20U) after.m=v;
+                if (mask&0x10U) after.x=v;
+                normalize(after);
+            } else if (op==0x18) after.c=0;
+            else if (op==0x38) after.c=1;
+            else if (op==0xFB) { const auto e=after.e; after.e=after.c; after.c=e; normalize(after); }
+            else if (op==0x28 || op==0x40) { after.m=after.x=after.c=-1; normalize(after); }
 
-            decoded.emplace(pc, std::move(line));
+            bool continue_block=true;
+            if (conditional_branch(op)) {
+                const auto target=branch_target(pc,static_cast<std::int8_t>(image[off+1]),2);
+                line.is_control_flow=line.has_static_target=true; line.target=target; line.operand=hex(target,6);
+                result.edges.push_back({pc,target,FlowEdgeKind::ConditionalBranch,true});
+                result.edges.push_back({pc,fall,FlowEdgeKind::Fallthrough,true});
+                enqueue(target,after); enqueue(fall,after); continue_block=false;
+            } else if (op==0x80 || op==0x82) {
+                std::int32_t d=op==0x80?static_cast<std::int8_t>(image[off+1]):static_cast<std::int16_t>(image[off+1]|(static_cast<std::uint16_t>(image[off+2])<<8U));
+                const auto target=branch_target(pc,d,len);
+                line.is_control_flow=line.has_static_target=true; line.target=target; line.operand=hex(target,6);
+                result.edges.push_back({pc,target,FlowEdgeKind::UnconditionalBranch,true}); enqueue(target,after); continue_block=false;
+            } else if (op==0x4C || op==0x5C) {
+                const auto target=op==0x5C ? static_cast<std::uint32_t>(image[off+1])|(static_cast<std::uint32_t>(image[off+2])<<8U)|(static_cast<std::uint32_t>(image[off+3])<<16U)
+                    : vector_target(pc,static_cast<std::uint16_t>(image[off+1]|(static_cast<std::uint16_t>(image[off+2])<<8U)));
+                line.is_control_flow=line.has_static_target=true; line.target=target; line.operand=hex(target,6);
+                result.edges.push_back({pc,target,FlowEdgeKind::UnconditionalBranch,true}); enqueue(target,after); continue_block=false;
+            } else if (op==0x20 || op==0x22) {
+                const auto target=op==0x22 ? static_cast<std::uint32_t>(image[off+1])|(static_cast<std::uint32_t>(image[off+2])<<8U)|(static_cast<std::uint32_t>(image[off+3])<<16U)
+                    : vector_target(pc,static_cast<std::uint16_t>(image[off+1]|(static_cast<std::uint16_t>(image[off+2])<<8U)));
+                line.is_control_flow=line.has_static_target=true; line.target=target; line.operand=hex(target,6);
+                result.edges.push_back({pc,target,FlowEdgeKind::Call,true}); result.edges.push_back({pc,fall,FlowEdgeKind::Fallthrough,true});
+                enqueue(target,state); after.m=after.x=after.c=-1; normalize(after); enqueue(fall,after);
+                decoded.emplace(pc,std::move(line)); decoded_lengths[pc]=len; continue_block=false;
+            } else if (indirect_jump(op)) {
+                line.is_control_flow=true; result.edges.push_back({pc,0,FlowEdgeKind::Indirect,false}); continue_block=false;
+            } else if (terminal_return(op)||op==0x00||op==0x02) {
+                line.is_control_flow=true; result.edges.push_back({pc,0,FlowEdgeKind::Return,false}); continue_block=false;
+            }
+            auto old=decoded_lengths.find(pc);
+            if (old!=decoded_lengths.end() && old->second!=len) {
+                result.warnings.emplace_back("Overlapping decode with different instruction widths at "+hex(pc,6)+"."); break;
+            }
+            decoded.emplace(pc,std::move(line)); decoded_lengths[pc]=len;
             if (!continue_block) break;
-            pc = fallthrough;
+            pc=fall; state=after;
         }
     }
-
     if (!pending.empty()) result.warnings.emplace_back("Instruction limit reached; some reachable paths remain unanalyzed.");
-    for (auto& [pc, line] : decoded) {
-        (void)pc;
-        result.decoded_bytes += line.length;
-        result.instructions.push_back(std::move(line));
-    }
+    for (auto& [pc,line]:decoded) { (void)pc; result.decoded_bytes+=line.length; result.instructions.push_back(std::move(line)); }
     return result;
 }
-
 } // namespace snes

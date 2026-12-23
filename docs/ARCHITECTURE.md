@@ -20,6 +20,8 @@ yet model bank-register changes, enhancement chips, or all memory-mapped regions
 ## 65C816 analysis
 
 - Opcode mnemonics and baseline lengths are table-driven.
+- Reachable-code analysis tracks E/M/X state, including REP, SEP, XCE, CLC, SEC,
+  PLP and RTI effects, and uses M/X widths for immediate operands.
 - The experimental control-flow analyzer follows conditional branches, BRA/BRL,
   direct JMP/JML and JSR/JSL calls.
 - Calls create both a call edge and a continuation edge; direct callees are
@@ -29,11 +31,12 @@ yet model bank-register changes, enhancement chips, or all memory-mapped regions
 
 ### Known correctness gaps
 
-The 65C816 immediate operand length for several instructions depends on the M/X
-status flags. This implementation still assumes 8-bit immediates. Consequently,
-one incorrectly sized instruction can desynchronize a path. The analyzer also
-does not yet seed native/emulation interrupt vectors, infer jump tables, or
-distinguish code from data. A direct 24-bit jump is followed, but dynamic bank
+The 65C816 immediate operand length for several instructions depends on M/X.
+The reachable-code pass now propagates known E/M/X state from reset and handles
+REP, SEP, XCE, CLC, SEC, PLP and RTI conservatively. Unknown widths stop that
+path rather than guessing. Call continuations invalidate M/X/C because a callee
+may change status. Interrupt roots, jump tables and code/data classification
+remain unresolved. A direct 24-bit jump is followed, but dynamic bank
 switching and cartridge-specific mapping remain out of scope.
 
 ## Required stages before native recompilation

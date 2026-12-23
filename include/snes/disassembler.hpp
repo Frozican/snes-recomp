@@ -50,8 +50,9 @@ struct DisassemblyResult {
     const RomImage& rom, std::size_t max_instructions = 4096);
 
 // Worklist-based reachable-code analysis for standard LoROM address mapping.
-// This is still experimental: M/X width tracking, interrupt roots, and
-// hardware-specific bank mapping are not yet implemented.
+// This is still experimental: interrupt roots, indirect control flow, and
+// hardware-specific bank mapping are not yet implemented. The reachable-code
+// pass propagates E/M/X state for variable-width immediate operands.
 [[nodiscard]] DisassemblyResult analyze_lorom_control_flow(
     const RomImage& rom, std::size_t max_instructions = 20000);
 
