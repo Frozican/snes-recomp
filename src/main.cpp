@@ -9,7 +9,7 @@
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble]\n";
+        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble|--cfg]\n";
         return 2;
     }
     try {
@@ -30,19 +30,42 @@ int main(int argc, char** argv) {
                   << "Checksum/complement: 0x" << std::setw(4) << h.checksum
                   << " / 0x" << std::setw(4) << h.checksum_complement << "\n"
                   << "Complement relationship: " << (h.checksum_complement_valid ? "valid" : "invalid") << "\n";
-        if (argc == 3 && std::string(argv[2]) == "--disassemble") {
-            const auto dis = snes::disassemble_lorom(rom);
-            std::cout << "\n65C816 disassembly (experimental, LoROM linear sweep)\n";
+
+        const std::string mode = argc == 3 ? argv[2] : "";
+        if (mode == "--disassemble" || mode == "--cfg") {
+            const auto dis = mode == "--cfg"
+                ? snes::analyze_lorom_control_flow(rom)
+                : snes::disassemble_lorom(rom);
+            std::cout << "\n65C816 " << (mode == "--cfg" ? "reachable-code analysis" : "linear disassembly") << "\n";
             for (const auto& warning : dis.warnings) std::cout << "WARNING: " << warning << "\n";
             for (const auto& line : dis.instructions) {
-                std::cout << std::hex << std::uppercase << std::setw(6) << std::setfill('0') << line.pc
-                          << "  ";
-                for (const auto byte : line.bytes)
-                    std::cout << std::setw(2) << static_cast<unsigned>(byte) << " ";
+                std::cout << std::hex << std::uppercase << std::setw(6) << std::setfill('0') << line.pc << "  ";
+                for (const auto byte : line.bytes) std::cout << std::setw(2) << static_cast<unsigned>(byte) << " ";
                 std::cout << "  " << line.mnemonic << " " << line.operand << "\n";
+            }
+            if (mode == "--cfg") {
+                std::cout << "\nControl-flow edges: " << std::dec << dis.edges.size() << "\n";
+                for (const auto& edge : dis.edges) {
+                    const char* kind = "fallthrough";
+                    switch (edge.kind) {
+                        case snes::FlowEdgeKind::ConditionalBranch: kind = "conditional"; break;
+                        case snes::FlowEdgeKind::UnconditionalBranch: kind = "jump"; break;
+                        case snes::FlowEdgeKind::Call: kind = "call"; break;
+                        case snes::FlowEdgeKind::Indirect: kind = "indirect/unresolved"; break;
+                        case snes::FlowEdgeKind::Return: kind = "return/stop"; break;
+                        case snes::FlowEdgeKind::Fallthrough: break;
+                    }
+                    std::cout << "  " << std::hex << edge.from << " -> ";
+                    if (edge.resolved) std::cout << edge.to;
+                    else std::cout << "??????";
+                    std::cout << " [" << kind << "]\n";
+                }
             }
             std::cout << std::dec << "Decoded bytes: " << dis.decoded_bytes
                       << " | instructions: " << dis.instructions.size() << "\n";
+        } else if (!mode.empty()) {
+            std::cerr << "Unknown option: " << mode << "\n";
+            return 2;
         }
         std::cout << "Note: header scoring is heuristic; it is not full cartridge verification.\n";
     } catch (const std::exception& e) {

@@ -9,6 +9,22 @@
 
 namespace snes {
 
+enum class FlowEdgeKind {
+    Fallthrough,
+    ConditionalBranch,
+    UnconditionalBranch,
+    Call,
+    Indirect,
+    Return
+};
+
+struct ControlFlowEdge {
+    std::uint32_t from{};
+    std::uint32_t to{};
+    FlowEdgeKind kind{FlowEdgeKind::Fallthrough};
+    bool resolved{};
+};
+
 struct DisassemblyLine {
     std::uint32_t pc{};
     std::uint8_t opcode{};
@@ -25,12 +41,18 @@ struct DisassemblyResult {
     std::uint32_t start_pc{};
     std::size_t decoded_bytes{};
     std::vector<DisassemblyLine> instructions;
+    std::vector<ControlFlowEdge> edges;
     std::vector<std::string> warnings;
 };
 
-// Initial linear-sweep decoder. Immediate M/X widths are treated as 8-bit
-// until processor-state tracking is implemented; results are marked uncertain.
+// Linear sweep is retained for comparison and quick inspection.
 [[nodiscard]] DisassemblyResult disassemble_lorom(
     const RomImage& rom, std::size_t max_instructions = 4096);
+
+// Worklist-based reachable-code analysis for standard LoROM address mapping.
+// This is still experimental: M/X width tracking, interrupt roots, and
+// hardware-specific bank mapping are not yet implemented.
+[[nodiscard]] DisassemblyResult analyze_lorom_control_flow(
+    const RomImage& rom, std::size_t max_instructions = 20000);
 
 } // namespace snes

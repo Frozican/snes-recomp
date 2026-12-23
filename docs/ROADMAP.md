@@ -4,20 +4,23 @@
 - [x] Local browser file selection; ROM bytes stay in the browser
 - [x] Copier-header detection
 - [x] LoROM / HiROM / ExHiROM header candidate scoring
-- [x] Basic metadata, reset-vector and checksum-field inspection
+- [x] Basic metadata and reset-vector inspection
 - [x] JSON report export
-- [x] C++20 command-line inspector and unit-test target
-- [ ] Stronger validation against known-good cartridge databases and edge cases
+- [x] C++20 CLI inspector and tests
+- [ ] Stronger validation against known-good cartridge edge cases
 
 ## Phase 2 — 65C816 analysis
 - [x] Initial opcode mnemonic and instruction-length tables
 - [x] Experimental LoROM linear-sweep disassembler
 - [x] Relative branch target calculation
-- [ ] Complete opcode/addressing-mode verification against a trusted test suite
-- [ ] Track emulation/native mode and M/X register-width flags
-- [ ] Bank-aware control-flow graph
-- [ ] Indirect jump/call analysis and uncertainty reporting
-- [ ] Distinguish code from embedded data
+- [x] Worklist-based reachable-code analysis from reset vector
+- [x] Conditional branch, direct jump and direct call edges
+- [x] Explicit unresolved indirect-jump and return edges
+- [ ] Verify all opcode lengths/addressing modes against trusted test vectors
+- [ ] Track E/M/X status flags and variable-width immediates
+- [ ] Seed native/emulation interrupt-vector entry points
+- [ ] Recover indirect jumps and jump tables
+- [ ] Mark code/data confidence and overlapping instruction candidates
 
 ## Phase 3 — Per-game research
 - [ ] Super Mario World analysis profile
@@ -38,4 +41,4 @@
 - [ ] macOS app bundle
 - [ ] iOS Xcode project
 
-A phase is not complete merely because it compiles. Reconstructed behavior needs tests. A playable native port is a much later milestone than ROM parsing or disassembly.
+A phase is not complete merely because it compiles. Reconstructed behavior needs tests.

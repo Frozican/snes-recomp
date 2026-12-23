@@ -6,33 +6,61 @@
 #include <cstdint>
 #include <vector>
 
-int main() {
-    snes::RomImage plain(std::vector<std::uint8_t>(1024, 0));
-    assert(!plain.has_copier_header());
-    assert(plain.size() == 1024);
-
-    snes::RomImage copier(std::vector<std::uint8_t>(1536, 0));
-    assert(copier.has_copier_header());
-    assert(copier.size() == 1024);
-
-    std::vector<std::uint8_t> bytes(0x8000, 0xEA);
+static snes::RomImage make_test_rom() {
+    std::vector<std::uint8_t> bytes(0x10000, 0xEA);
     const std::size_t header = 0x7FC0;
     const char title[] = "TEST ROM";
     for (std::size_t i = 0; i < 8; ++i) bytes[header + i] = static_cast<std::uint8_t>(title[i]);
     bytes[header + 0x15] = 0x20;
     bytes[header + 0x3D] = 0x00;
     bytes[header + 0x3E] = 0x80;
-    bytes[0] = 0xA9; bytes[1] = 0x42; // LDA #$42
-    bytes[2] = 0xD0; bytes[3] = 0xFC; // BNE back to $008000
-    snes::RomImage test(std::move(bytes));
+    // Reset entry: LDA #$42; BNE $008006; NOP; NOP; RTS
+    bytes[0x0000] = 0xA9; bytes[0x0001] = 0x42;
+    bytes[0x0002] = 0xD0; bytes[0x0003] = 0x02;
+    bytes[0x0004] = 0xEA; bytes[0x0005] = 0xEA;
+    bytes[0x0006] = 0x60;
+    // Target: JSR $8010; BRA $8016
+    bytes[0x0008] = 0x20; bytes[0x0009] = 0x10; bytes[0x000A] = 0x80;
+    bytes[0x000B] = 0x80; bytes[0x000C] = 0x07;
+    // Subroutine: RTS
+    bytes[0x0010] = 0x60;
+    // Separate destination reached by branch
+    bytes[0x0016] = 0xDB;
+    return snes::RomImage(std::move(bytes));
+}
+
+int main() {
+    snes::RomImage plain(std::vector<std::uint8_t>(1024, 0));
+    assert(!plain.has_copier_header());
+    assert(plain.size() == 1024);
+    snes::RomImage copier(std::vector<std::uint8_t>(1536, 0));
+    assert(copier.has_copier_header());
+    assert(copier.size() == 1024);
+
+    const auto test = make_test_rom();
     const auto parsed = snes::inspect_header(test);
     assert(parsed.title == "TEST ROM");
     assert(parsed.mapping == snes::Mapping::LoROM);
 
-    const auto dis = snes::disassemble_lorom(test, 2);
-    assert(dis.instructions.size() == 2);
-    assert(dis.instructions[0].mnemonic == "LDA");
-    assert(dis.instructions[0].operand == "$42");
-    assert(dis.instructions[1].has_static_target);
-    assert(dis.instructions[1].target == 0x008000);
+    const auto linear = snes::disassemble_lorom(test, 2);
+    assert(linear.instructions.size() == 2);
+    assert(linear.instructions[0].mnemonic == "LDA");
+    assert(linear.instructions[0].operand == "$42");
+    assert(linear.instructions[1].has_static_target);
+    assert(linear.instructions[1].target == 0x008006);
+
+    const auto cfg = snes::analyze_lorom_control_flow(test, 100);
+    assert(!cfg.instructions.empty());
+    assert(!cfg.edges.empty());
+    bool saw_conditional = false;
+    bool saw_call = false;
+    bool saw_return = false;
+    for (const auto& edge : cfg.edges) {
+        saw_conditional |= edge.kind == snes::FlowEdgeKind::ConditionalBranch;
+        saw_call |= edge.kind == snes::FlowEdgeKind::Call;
+        saw_return |= edge.kind == snes::FlowEdgeKind::Return;
+    }
+    assert(saw_conditional);
+    assert(saw_call);
+    assert(saw_return);
 }
