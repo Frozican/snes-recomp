@@ -1,32 +1,38 @@
 # Roadmap
 
 ## Phase 1 — ROM inspection
-- [x] Local browser file selection and basic header display
-- [x] C++ ROM container and internal-header parser
-- [ ] Score header candidates using reset vectors, checksum and mapping plausibility
-- [ ] Add robust tests for copier headers and malformed files
+- [x] Local browser file selection; ROM bytes stay in the browser
+- [x] Copier-header detection
+- [x] LoROM / HiROM / ExHiROM header candidate scoring
+- [x] Basic metadata, reset-vector and checksum-field inspection
+- [x] JSON report export
+- [x] C++20 command-line inspector and unit-test target
+- [ ] Stronger validation against known-good cartridge databases and edge cases
 
 ## Phase 2 — 65C816 analysis
-- [ ] Complete opcode table and instruction-length logic
-- [ ] Track emulation/native mode and M/X width flags
-- [ ] Bank-aware control-flow graph and indirect jump handling
-- [ ] Annotate uncertain code/data boundaries
+- [ ] Complete opcode metadata and instruction-length handling
+- [ ] Track emulation/native mode and M/X register-width flags
+- [ ] Bank-aware control-flow graph
+- [ ] Indirect jump/call analysis and uncertainty reporting
+- [ ] Distinguish code from embedded data
 
 ## Phase 3 — Per-game research
 - [ ] Super Mario World analysis profile
 - [ ] Super Turrican analysis profile
-- [ ] Validate discoveries against independent traces and documentation
+- [ ] Validate findings with independent traces and documentation
+- [ ] Record unsupported hardware behavior explicitly
 
 ## Phase 4 — Native reconstruction
-- [ ] Define a native rendering/audio/input abstraction
+- [ ] Define native rendering/audio/input interfaces
 - [ ] Reconstruct game-specific logic and hardware interactions
 - [ ] SDL3 host layer
-- [ ] Differential tests against reference behavior where lawful test material is available
+- [ ] Differential behavioral tests
 
 ## Phase 5 — Packaging
-- [ ] Windows and Linux builds
-- [ ] Android NDK / APK packaging
+- [ ] Windows executable
+- [ ] Linux packages
+- [ ] Android NDK / APK
 - [ ] macOS app bundle
 - [ ] iOS Xcode project
 
-A milestone is not complete merely because a project compiles. Each reconstructed subsystem needs behavioral tests.
+A phase is not complete merely because it compiles. Reconstructed behavior needs tests. A playable native port is a much later milestone than ROM parsing or disassembly.

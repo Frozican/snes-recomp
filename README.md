@@ -2,33 +2,41 @@
 
 A browser-based, game-specific SNES reverse-engineering and native-port research toolkit.
 
-> **Status: early development.** The first milestone is ROM inspection and reproducible analysis for legally obtained copies of *Super Mario World* and *Super Turrican*. This project does not yet produce complete native ports.
+**Status: early development.** The current browser prototype inspects local ROM metadata and exports a JSON report. The C++ command-line tool performs the same initial cartridge-header inspection. It does not yet decompile complete games or generate playable native ports.
 
-## Goals
+## Current functionality
 
 - Load `.sfc` and `.smc` files locally in the browser; ROM bytes are not uploaded.
-- Identify copier headers, cartridge mapping, region and internal header fields.
-- Build a 65C816 analysis pipeline with bank-aware addressing and control-flow discovery.
-- Extract and inspect graphics/audio data structures as research progresses.
-- Generate documented, game-specific C++ reconstruction projects.
-- Provide platform build targets for Windows, Linux, Android (APK), macOS and iOS.
+- Detect the common 512-byte copier-header convention.
+- Score LoROM, HiROM and ExHiROM internal-header candidates using basic plausibility checks.
+- Display title, mapping candidate, region, cartridge fields, reset vector and checksum fields.
+- Export a JSON analysis report.
+- Build the C++20 inspection tool and run unit tests with CMake.
 
-## Important technical boundary
+## Target games
 
-A generic SNES ROM-to-C++ conversion cannot reliably recover the original source code. A true native port must reconstruct each game's behavior and replace SNES hardware dependencies (CPU timing, PPU, APU, DMA, memory mapping, controllers, etc.) with native implementations. The intended output is a native game, not a SNES emulator bundled at runtime. Unsupported or uncertain behavior must be reported rather than silently represented as a successful port.
+- Super Mario World
+- Super Turrican
 
-## Legal and repository hygiene
+Game-specific analysis profiles will be added only after the ROM structure and code/data boundaries have been validated. Do not commit ROMs or extracted commercial assets.
 
-Do not commit commercial ROMs, extracted copyrighted assets, or generated game data. Use locally supplied ROMs only where you have the right to do so. The repository contains tooling and original code, not game content.
+## Native-port goal
 
-## Initial milestones
+The intended output is a genuine native application for Windows, Linux, Android (APK), macOS and iOS, not a SNES emulator bundled at runtime. Achieving that requires reconstructing each game's code and replacing its SNES hardware dependencies with native implementations. A generic ROM-to-C++ conversion cannot reliably recover original source code; dynamic code/data boundaries, indirect control flow, timing and hardware registers make this a substantial reverse-engineering task.
 
-1. ROM container/header inspection.
-2. 65C816 disassembly and bank-aware control-flow analysis.
-3. Per-game analysis profiles and verification.
-4. Native reconstruction modules and SDL-based platform layer.
-5. Native packaging: Windows, Linux, Android, macOS and iOS.
+## Build the inspector
 
-## Development
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/snes-inspect path/to/game.sfc
+```
 
-The initial source tree and build instructions will be added in the next milestone.
+## Web prototype
+
+Open `web/index.html` in a browser, choose a ROM, inspect the detected metadata and export the JSON report. GitHub Pages deployment is configured through Actions; enable Pages with **GitHub Actions** as the build source in repository settings if it is not already enabled.
+
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md).
