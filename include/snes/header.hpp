@@ -20,6 +20,9 @@ struct CartridgeHeader {
     std::uint8_t version{};
     std::uint16_t checksum_complement{};
     std::uint16_t checksum{};
+    std::uint16_t reset_vector{};
+    int confidence_score{};
+    bool checksum_complement_valid{};
     Mapping mapping{Mapping::Unknown};
 };
 
