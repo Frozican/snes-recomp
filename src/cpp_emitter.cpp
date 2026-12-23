@@ -160,16 +160,16 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             const char* reg = op == 0xAD ? "a" : (op == 0xAE ? "x" : "y");
             const unsigned width_flag = op == 0xAD ? 0x20U : 0x10U;
             out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.dbr) << 16U) | "
-                << address << "U; const auto lo = snes_read8(s, address);\\n"
-                << "      if ((s.p & " << width_flag << "U) != 0) {\\n";
+                << address << "U; const auto lo = snes_read8(s, address);\n"
+                << "      if ((s.p & " << width_flag << "U) != 0) {\n";
             if (op == 0xAD)
-                out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\\n";
+                out << "        s.a = static_cast<std::uint16_t>((s.a & 0xFF00U) | lo);\n";
             else
-                out << "        s." << reg << " = lo;\\n";
-            out << "        snes_set_nz(s, lo, 0xFFU);\\n"
+                out << "        s." << reg << " = lo;\n";
+            out << "        snes_set_nz(s, lo, 0xFFU);\n"
                 << "      } else { const auto hi = snes_read8(s, (address + 1U) & 0xFFFFFFU); "
-                << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\\n"
-                << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\\n";
+                << "const auto value = static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8U));\n"
+                << "        s." << reg << " = value; snes_set_nz(s, value, 0xFFFFU); } }\n";
             break;
         }
         case 0x8D: { // STA absolute, DBR-relative
@@ -180,8 +180,8 @@ CppEmission emit_cpp_basic_block(const std::vector<DisassemblyLine>& instruction
             const unsigned address = static_cast<unsigned>(ins.bytes[1]) |
                 (static_cast<unsigned>(ins.bytes[2]) << 8U);
             out << "    { const std::uint32_t address = (static_cast<std::uint32_t>(s.dbr) << 16U) | "
-                << address << "U; snes_write8(s, address, static_cast<std::uint8_t>(s.a));\\n"
-                << "      if ((s.p & 0x20U) == 0) snes_write8(s, (address + 1U) & 0xFFFFFFU, static_cast<std::uint8_t>(s.a >> 8U)); }\\n";
+                << address << "U; snes_write8(s, address, static_cast<std::uint8_t>(s.a));\n"
+                << "      if ((s.p & 0x20U) == 0) snes_write8(s, (address + 1U) & 0xFFFFFFU, static_cast<std::uint8_t>(s.a >> 8U)); }\n";
             break;
         }
         case 0x89: { // BIT immediate: only Z is affected

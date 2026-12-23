@@ -172,4 +172,22 @@ int main() {
     assert(wide_emitted.supported);
     assert(wide_emitted.source.find("s.x = static_cast<std::uint16_t>(4660)") != std::string::npos);
 
+    snes::DisassemblyLine emit_lda_absolute;
+    emit_lda_absolute.pc = 0x008040; emit_lda_absolute.opcode = 0xAD;
+    emit_lda_absolute.length = 3; emit_lda_absolute.mnemonic = "LDA";
+    emit_lda_absolute.bytes = {0xAD, 0x00, 0x20};
+    const auto absolute_load = snes::emit_cpp_basic_block({emit_lda_absolute});
+    assert(absolute_load.supported);
+    assert(absolute_load.source.find("snes_read8(s, address)") != std::string::npos);
+    assert(absolute_load.source.find("s.dbr") != std::string::npos);
+
+    snes::DisassemblyLine emit_sta_absolute;
+    emit_sta_absolute.pc = 0x008050; emit_sta_absolute.opcode = 0x8D;
+    emit_sta_absolute.length = 3; emit_sta_absolute.mnemonic = "STA";
+    emit_sta_absolute.bytes = {0x8D, 0x00, 0x21};
+    const auto absolute_store = snes::emit_cpp_basic_block({emit_sta_absolute});
+    assert(absolute_store.supported);
+    assert(absolute_store.source.find("snes_write8(s, address") != std::string::npos);
+    assert(absolute_store.source.find("s.a >> 8U") != std::string::npos);
+
 }
