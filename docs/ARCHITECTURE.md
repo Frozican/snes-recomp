@@ -7,6 +7,8 @@ Local .sfc/.smc -> ROM loader -> cartridge-header inspection
                                   |
                                   +-> CLI / browser metadata report
                                   |
+                                  +-> preliminary game-profile matching
+                                  |
                                   +-> 65C816 linear disassembly
                                   |
                                   +-> reachable-code worklist analysis
@@ -16,6 +18,16 @@ Local .sfc/.smc -> ROM loader -> cartridge-header inspection
 The header and mapper selection remain heuristic. The control-flow pass currently
 supports standard LoROM file mapping and starts at the reset vector. It does not
 yet model bank-register changes, enhancement chips, or all memory-mapped regions.
+
+## Initial ROM profile fingerprints
+
+The repository contains metadata-only fingerprints for the supplied USA ROM
+headers. Matching uses ROM size plus internal header fields; it is a candidate
+match, not cryptographic proof of an exact dump or revision. ROM bytes and
+commercial assets are not stored in the repository.
+
+- Super Mario World (USA): 512 KiB, LoROM, reset vector $8000.
+- Super Turrican (USA): 512 KiB, LoROM, reset vector $8040.
 
 ## 65C816 analysis
 
@@ -56,4 +68,3 @@ switching and cartridge-specific mapping remain out of scope.
 SNES machine code is not original source code. A true native port needs
 per-game reconstruction of game logic and hardware interactions. A generic
 ROM-to-C++ conversion cannot reliably recover the original program.
-Commercial ROMs and extracted assets must stay out of the public repository.

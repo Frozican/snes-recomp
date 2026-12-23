@@ -1,4 +1,5 @@
 #include "snes/disassembler.hpp"
+#include "snes/game_profile.hpp"
 #include "snes/header.hpp"
 #include "snes/rom_image.hpp"
 
@@ -87,4 +88,38 @@ int main() {
     bool saw_narrow=false;
     for(const auto& ins:narrow_cfg.instructions) if(ins.pc==0x008004&&ins.mnemonic=="LDA") saw_narrow=ins.length==2&&ins.operand=="$7F";
     assert(saw_narrow);
+
+    auto make_profile_rom = [](const char* title, std::uint8_t cart, std::uint8_t ram,
+                                std::uint16_t checksum, std::uint16_t complement,
+                                std::uint16_t reset) {
+        std::vector<std::uint8_t> bytes(0x80000, 0xFF);
+        const std::size_t p = 0x7FC0;
+        for (std::size_t i = 0; i < 21; ++i) {
+            if (title[i] == '\0') break;
+            bytes[p + i] = static_cast<std::uint8_t>(title[i]);
+        }
+        bytes[p + 0x15] = 0x20;
+        bytes[p + 0x16] = cart;
+        bytes[p + 0x17] = 0x09;
+        bytes[p + 0x18] = ram;
+        bytes[p + 0x19] = 0x01;
+        bytes[p + 0x1B] = 0x00;
+        bytes[p + 0x1C] = static_cast<std::uint8_t>(complement & 0xFF);
+        bytes[p + 0x1D] = static_cast<std::uint8_t>(complement >> 8);
+        bytes[p + 0x1E] = static_cast<std::uint8_t>(checksum & 0xFF);
+        bytes[p + 0x1F] = static_cast<std::uint8_t>(checksum >> 8);
+        bytes[p + 0x3C] = static_cast<std::uint8_t>(reset & 0xFF);
+        bytes[p + 0x3D] = static_cast<std::uint8_t>(reset >> 8);
+        return snes::RomImage(std::move(bytes));
+    };
+    const auto smw_rom = make_profile_rom("SUPER MARIOWORLD", 0x02, 0x01, 0x5F25, 0xA0DA, 0x8000);
+    const auto smw_header = snes::inspect_header(smw_rom);
+    const auto* smw_profile = snes::identify_game_profile(smw_header, smw_rom.size());
+    assert(smw_profile && smw_profile->id == "super-mario-world-us");
+
+    const auto turrican_rom = make_profile_rom("SUPER TURRICAN", 0x00, 0x00, 0x7B85, 0x847A, 0x8040);
+    const auto turrican_header = snes::inspect_header(turrican_rom);
+    const auto* turrican_profile = snes::identify_game_profile(turrican_header, turrican_rom.size());
+    assert(turrican_profile && turrican_profile->id == "super-turrican-us");
+
 }

@@ -1,4 +1,5 @@
 #include "snes/disassembler.hpp"
+#include "snes/game_profile.hpp"
 #include "snes/header.hpp"
 #include "snes/rom_image.hpp"
 
@@ -9,7 +10,7 @@
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble|--cfg]\n";
+        std::cerr << "Usage: snes-inspect <game.sfc|game.smc> [--disassemble|--cfg|--profile]\n";
         return 2;
     }
     try {
@@ -32,7 +33,16 @@ int main(int argc, char** argv) {
                   << "Complement relationship: " << (h.checksum_complement_valid ? "valid" : "invalid") << "\n";
 
         const std::string mode = argc == 3 ? argv[2] : "";
-        if (mode == "--disassemble" || mode == "--cfg") {
+        if (mode == "--profile") {
+            const auto* profile = snes::identify_game_profile(h, rom.size());
+            if (profile) {
+                std::cout << "\nGame profile candidate: " << profile->title
+                          << "\nProfile ID: " << profile->id
+                          << "\nStatus: header fingerprint matched; native reconstruction is not implemented yet.\n";
+            } else {
+                std::cout << "\nNo known game profile matched this header fingerprint.\n";
+            }
+        } else if (mode == "--disassemble" || mode == "--cfg") {
             const auto dis = mode == "--cfg"
                 ? snes::analyze_lorom_control_flow(rom)
                 : snes::disassemble_lorom(rom);

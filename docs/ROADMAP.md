@@ -23,13 +23,15 @@
 - [ ] Mark code/data confidence and overlapping instruction candidates
 
 ## Phase 3 — Per-game research
-- [ ] Super Mario World analysis profile
-- [ ] Super Turrican analysis profile
+- [x] Add preliminary header-fingerprint profiles for Super Mario World (USA) and Super Turrican (USA)
+- [ ] Verify exact ROM revisions with full-file hashes and independent references
+- [ ] Build complete per-game control-flow and code/data maps
 - [ ] Validate findings with independent traces and documentation
 - [ ] Record unsupported hardware behavior explicitly
 
 ## Phase 4 — Native reconstruction
-- [ ] Define native rendering/audio/input interfaces
+- [ ] Implement a static 65C816-to-native-code backend
+- [ ] Define native rendering/audio/input/memory interfaces
 - [ ] Reconstruct game-specific logic and hardware interactions
 - [ ] SDL3 host layer
 - [ ] Differential behavioral tests

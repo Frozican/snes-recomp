@@ -2,24 +2,25 @@
 
 A browser-based, game-specific SNES reverse-engineering and native-port research toolkit.
 
-**Status: early development.** The current browser prototype inspects local ROM metadata and exports a JSON report. The C++ command-line tool performs the same initial cartridge-header inspection. It does not yet decompile complete games or generate playable native ports.
+**Status: early development.** The current browser prototype inspects local ROM metadata and exports a JSON report. The C++ command-line tool inspects cartridge headers, recognizes two preliminary game-profile fingerprints, and provides experimental 65C816 disassembly and reachable-code analysis. It does not yet generate playable native ports.
 
 ## Current functionality
 
 - Load `.sfc` and `.smc` files locally in the browser; ROM bytes are not uploaded.
 - Detect the common 512-byte copier-header convention.
 - Score LoROM, HiROM and ExHiROM internal-header candidates using basic plausibility checks.
-- Display title, mapping candidate, region, cartridge fields, reset vector and checksum fields.
+- Display title, mapping, region, cartridge fields, reset vector and checksum fields.
+- Match preliminary metadata fingerprints for Super Mario World (USA) and Super Turrican (USA).
 - Export a JSON analysis report.
 - Build the C++20 inspection tool and run unit tests with CMake.
 - GitHub Actions checks C++ builds on Linux, Windows and macOS and validates browser JavaScript syntax.
 
 ## Target games
 
-- Super Mario World
-- Super Turrican
+- Super Mario World (USA)
+- Super Turrican (USA)
 
-Game-specific analysis profiles will be added only after the ROM structure and code/data boundaries have been validated. Do not commit ROMs or extracted commercial assets.
+The initial profile match uses ROM size and internal header fields. It is not a cryptographic identity check and does not prove an exact dump revision. ROMs and extracted commercial assets must not be committed.
 
 ## Native-port goal
 
@@ -31,7 +32,7 @@ The intended output is a genuine native application for Windows, Linux, Android 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-./build/snes-inspect path/to/game.sfc
+./build/snes-inspect path/to/game.sfc --profile
 ```
 
 On Windows, the executable is named `snes-inspect.exe` and is placed in the build configuration's output directory.
@@ -50,8 +51,8 @@ The browser prototype opens `web/index.html`, reads the selected ROM locally, di
 For the native C++ inspector, run:
 
 ```sh
-# Header inspection
-./snes-inspect path/to/game.sfc
+# Header inspection and preliminary game-profile matching
+./snes-inspect path/to/game.sfc --profile
 
 # Experimental linear disassembly
 ./snes-inspect path/to/game.sfc --disassemble

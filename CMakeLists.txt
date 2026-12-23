@@ -9,6 +9,7 @@ add_library(snescore
     src/rom_image.cpp
     src/header.cpp
     src/disassembler.cpp
+    src/game_profile.cpp
 )
 target_include_directories(snescore PUBLIC include)
 target_compile_features(snescore PUBLIC cxx_std_20)
