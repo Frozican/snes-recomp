@@ -12,6 +12,12 @@ add_library(snescore
     src/cpp_emitter.cpp
     src/game_profile.cpp
 )
+
+if(ANDROID)
+    target_sources(snescore PRIVATE src/android_jni.cpp)
+    target_link_libraries(snescore PRIVATE log)
+endif()
+
 target_include_directories(snescore PUBLIC include)
 target_compile_features(snescore PUBLIC cxx_std_20)
 
