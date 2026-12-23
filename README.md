@@ -12,6 +12,7 @@ A browser-based, game-specific SNES reverse-engineering and native-port research
 - Display title, mapping candidate, region, cartridge fields, reset vector and checksum fields.
 - Export a JSON analysis report.
 - Build the C++20 inspection tool and run unit tests with CMake.
+- GitHub Actions checks C++ builds on Linux, Windows and macOS and validates browser JavaScript syntax.
 
 ## Target games
 
@@ -33,10 +34,12 @@ ctest --test-dir build --output-on-failure
 ./build/snes-inspect path/to/game.sfc
 ```
 
+On Windows, the executable is named `snes-inspect.exe` and is placed in the build configuration's output directory.
+
 ## Web prototype
 
-Open `web/index.html` in a browser, choose a ROM, inspect the detected metadata and export the JSON report. GitHub Pages deployment is configured through Actions; enable Pages with **GitHub Actions** as the build source in repository settings if it is not already enabled.
+Open `web/index.html` in a browser, choose a ROM, inspect the detected metadata and export the JSON report. GitHub Pages deployment is configured through Actions; enable Pages with **GitHub Actions** as the build source in repository settings, then add the repository variable `ENABLE_GITHUB_PAGES=true`.
 
-## Roadmap
+## Technical plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
